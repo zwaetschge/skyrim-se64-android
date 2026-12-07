@@ -70,6 +70,7 @@ public class Se64LauncherActivity extends Activity {
     private static final int REQUEST_MOD_FOLDER = 0x6404;
     private static final int REQUEST_MODPACK_FOLDER = 0x6405;
     private static final int REQUEST_VK_DRIVER = 0x6406;
+    private static final int REQUEST_EXPORT_LOG = 0x6407;
 
     private static final int COL_BG_CARD = Se64SkyrimTheme.BG_PANEL_SOLID;
     private static final int COL_BG_ITEM = Se64SkyrimTheme.BG_INSET;
@@ -1648,20 +1649,30 @@ public class Se64LauncherActivity extends Activity {
         Button copyLogBtn = Se64SkyrimTheme.makeSecondaryButton(this, density,
                 tr("Log kopieren (100 Z.)", "Copy Log (100 Lines)"));
         copyLogBtn.setSingleLine(true);
+        copyLogBtn.setEllipsize(TextUtils.TruncateAt.END);
         copyLogBtn.setPadding(dp(10), dp(6), dp(10), dp(6));
         copyLogBtn.setOnClickListener(v -> copyRecentDriverLog());
         utilRow.addView(copyLogBtn, new LinearLayout.LayoutParams(0, LinearLayout.LayoutParams.WRAP_CONTENT, 1f));
+
+        Button exportLogBtn = Se64SkyrimTheme.makeSecondaryButton(this, density,
+                getString(R.string.se64_export_log_btn));
+        exportLogBtn.setSingleLine(true);
+        exportLogBtn.setEllipsize(TextUtils.TruncateAt.END);
+        exportLogBtn.setPadding(dp(10), dp(6), dp(10), dp(6));
+        exportLogBtn.setOnClickListener(v -> launchExportLogPicker());
+        LinearLayout.LayoutParams eLp = new LinearLayout.LayoutParams(0, LinearLayout.LayoutParams.WRAP_CONTENT, 1.15f);
+        eLp.leftMargin = dp(6);
+        utilRow.addView(exportLogBtn, eLp);
+        left.addView(utilRow, topMargin(6));
+
         if (isLazyJitBuild()) {
             Button clearJitBtn = Se64SkyrimTheme.makeSecondaryButton(this, density,
                     tr("JIT-Cache leeren", "Clear JIT Cache"));
             clearJitBtn.setSingleLine(true);
             clearJitBtn.setPadding(dp(10), dp(6), dp(10), dp(6));
             clearJitBtn.setOnClickListener(v -> clearJitCache());
-            LinearLayout.LayoutParams jLp = new LinearLayout.LayoutParams(0, LinearLayout.LayoutParams.WRAP_CONTENT, 1f);
-            jLp.leftMargin = dp(6);
-            utilRow.addView(clearJitBtn, jLp);
+            left.addView(clearJitBtn, topMargin(6));
         }
-        left.addView(utilRow, topMargin(6));
 
         builderProgressBar = new ProgressBar(this, null, android.R.attr.progressBarStyleHorizontal);
         builderProgressBar.setMax(100);
@@ -2454,89 +2465,66 @@ public class Se64LauncherActivity extends Activity {
                 "JIT cache cleared (" + deleted + " files)."), COL_OK);
     }
 
-    private void copyRecentDriverLog() {
-        File logFile = new File(new File(runDir, "logs"), "driver.log");
-        if (!logFile.isFile()) {
-            File alt = new File(runDir, "driver.log");
-            if (alt.isFile()) logFile = alt;
+    private String buildDiagnosticHeader(File runDir, List<File> stopdumps) {
+        String verStr = "unknown";
+        try {
+            android.content.pm.PackageInfo pi = getPackageManager().getPackageInfo(getPackageName(), 0);
+            long vc = android.os.Build.VERSION.SDK_INT >= 28 ? pi.getLongVersionCode() : pi.versionCode;
+            verStr = pi.versionName + " (vc" + vc + ")";
+        } catch (Exception ignore) {}
+        Se64VulkanDriverStore.ResolvedDriver vkRes = Se64VulkanDriverStore.resolveActive(this, runDir);
+        String vkRuntime = Se64VulkanDriverStore.readActiveRuntimeStatus(runDir);
+        String vkCfgLine = vkRes.mode
+                + (vkRes.displayName != null && !vkRes.displayName.isEmpty() ? (" | " + vkRes.displayName) : "")
+                + (vkRes.driverDir != null && !vkRes.driverDir.isEmpty() ? (" | " + vkRes.driverDir + vkRes.libraryName) : "");
+        StringBuilder sb = new StringBuilder();
+        sb.append("=== Skyrim SE64 Diagnostics ===\n");
+        sb.append("APK: ").append(verStr).append(" | Engine: ")
+                .append(isLazyJitBuild() ? "Lazy JIT" : "Expert AOT").append('\n');
+        sb.append("Device: ").append(android.os.Build.MANUFACTURER).append(' ').append(android.os.Build.MODEL)
+                .append(" (Android ").append(android.os.Build.VERSION.RELEASE)
+                .append(", SDK ").append(android.os.Build.VERSION.SDK_INT).append(")\n");
+        sb.append("Vulkan config: ").append(vkCfgLine).append('\n');
+        if (!vkRuntime.isEmpty()) {
+            sb.append("Vulkan runtime: ").append(vkRuntime).append('\n');
         }
-        if (!logFile.isFile() || logFile.length() == 0L) {
-            setStatus(tr("Kein driver.log gefunden.", "No driver.log found yet."), COL_WARN);
+        if (gfxConfig != null) {
+            sb.append("Graphics: scale=").append(gfxConfig.effectiveScalePct()).append("%")
+                    .append(" | quality=").append(gfxConfig.quality != null ? gfxConfig.quality.name() : "HIGH")
+                    .append(" | fps=").append(gfxConfig.fpsCap).append('\n');
+        }
+        if (stopdumps != null && !stopdumps.isEmpty()) {
+            sb.append("Stopdumps: ").append(stopdumps.size())
+                    .append(" file(s) available (use Export Log (GitHub) to attach full JSONL)\n");
+        }
+        return sb.toString();
+    }
+
+    private void copyRecentDriverLog() {
+        File runDir = new File(getObbDir(), "run");
+        File logFile = new File(runDir, "logs/driver.log");
+        if (!logFile.isFile() || logFile.length() == 0) {
+            setStatus(getString(R.string.se64_export_log_empty), COL_WARN);
             return;
         }
         try {
-            long len = logFile.length();
-            int window = (int) Math.min(len, 256 * 1024L);
-            byte[] buf = new byte[window];
-            try (java.io.RandomAccessFile raf = new java.io.RandomAccessFile(logFile, "r")) {
-                raf.seek(len - window);
-                raf.readFully(buf);
-            }
-            String text = new String(buf, java.nio.charset.StandardCharsets.UTF_8);
-            String[] rawLines = text.split("\\r?\\n");
-            /* Collapse repetitive VirtualFree / DeleteCriticalSection shutdown spam so the real
-             * error/cause right before exit is always preserved in the copied 100-line tail. */
-            java.util.ArrayList<String> filtered = new java.util.ArrayList<>(Math.min(rawLines.length, 512));
-            int omittedBurst = 0;
-            int totalOmitted = 0;
-            for (int i = (len > window ? 1 : 0); i < rawLines.length; i++) {
-                String ln = rawLines[i];
-                boolean spam = ln.startsWith("original_VirtualFree ")
-                        || ln.startsWith("original_DeleteCriticalSection ");
-                if (spam) {
-                    omittedBurst++;
-                    totalOmitted++;
-                    continue;
-                }
-                if (omittedBurst > 0) {
-                    filtered.add("[... " + omittedBurst + " VirtualFree/DeleteCriticalSection teardown lines omitted ...]");
-                    omittedBurst = 0;
-                }
-                filtered.add(ln);
-            }
-            if (omittedBurst > 0) {
-                filtered.add("[... " + omittedBurst + " VirtualFree/DeleteCriticalSection teardown lines omitted ...]");
-            }
-            int start = Math.max(0, filtered.size() - 100);
+            Se64LogExporter.FilteredLog fl = Se64LogExporter.readFilteredDriverLog(
+                    logFile, Se64LogExporter.CLIPBOARD_WINDOW_BYTES);
+            List<File> stopdumps = Se64LogExporter.findStopdumps(runDir, Se64LogExporter.MAX_STOPDUMPS);
+            int start = Math.max(0, fl.lines.size() - 100);
             StringBuilder sb = new StringBuilder();
-            /* Prepend self-describing diagnostic header (APK, device, active Vulkan driver & preset). */
-            String verStr = "unknown";
-            try {
-                android.content.pm.PackageInfo pi = getPackageManager().getPackageInfo(getPackageName(), 0);
-                long vc = android.os.Build.VERSION.SDK_INT >= 28 ? pi.getLongVersionCode() : pi.versionCode;
-                verStr = pi.versionName + " (vc" + vc + ")";
-            } catch (Exception ignore) {}
-            Se64VulkanDriverStore.ResolvedDriver vkRes = Se64VulkanDriverStore.resolveActive(this, runDir);
-            String vkRuntime = Se64VulkanDriverStore.readActiveRuntimeStatus(runDir);
-            String vkCfgLine = vkRes.mode
-                    + (vkRes.displayName != null && !vkRes.displayName.isEmpty() ? (" | " + vkRes.displayName) : "")
-                    + (vkRes.driverDir != null && !vkRes.driverDir.isEmpty() ? (" | " + vkRes.driverDir + vkRes.libraryName) : "");
-            sb.append("=== Skyrim SE64 Diagnostics ===\n");
-            sb.append("APK: ").append(verStr).append(" | Engine: ")
-                    .append(isLazyJitBuild() ? "Lazy JIT" : "Expert AOT").append('\n');
-            sb.append("Device: ").append(android.os.Build.MANUFACTURER).append(' ').append(android.os.Build.MODEL)
-                    .append(" (Android ").append(android.os.Build.VERSION.RELEASE)
-                    .append(", SDK ").append(android.os.Build.VERSION.SDK_INT).append(")\n");
-            sb.append("Vulkan config: ").append(vkCfgLine).append('\n');
-            if (!vkRuntime.isEmpty()) {
-                sb.append("Vulkan runtime: ").append(vkRuntime).append('\n');
-            }
-            if (gfxConfig != null) {
-                sb.append("Graphics: scale=").append(gfxConfig.effectiveScalePct()).append("%")
-                        .append(" | quality=").append(gfxConfig.quality != null ? gfxConfig.quality.name() : "HIGH")
-                        .append(" | fps=").append(gfxConfig.fpsCap).append('\n');
-            }
+            sb.append(buildDiagnosticHeader(runDir, stopdumps));
             sb.append("=== driver.log tail ===\n");
-            for (int i = start; i < filtered.size(); i++) {
+            for (int i = start; i < fl.lines.size(); i++) {
                 if (i > start) sb.append('\n');
-                sb.append(filtered.get(i));
+                sb.append(fl.lines.get(i));
             }
             ClipboardManager cm = (ClipboardManager) getSystemService(Context.CLIPBOARD_SERVICE);
             if (cm != null) {
                 cm.setPrimaryClip(ClipData.newPlainText("SE64 driver.log tail", sb.toString()));
             }
-            int count = filtered.size() - start;
-            double kb = len / 1024.0;
+            int count = fl.lines.size() - start;
+            double kb = fl.totalFileBytes / 1024.0;
             setStatus(String.format(Locale.US,
                     tr("Letzte %d Log-Zeilen kopiert (%.0f KB gesamt).",
                             "Copied last %d log lines (%.0f KB total)."),
@@ -2545,6 +2533,48 @@ public class Se64LauncherActivity extends Activity {
             Log.e(TAG, "copyRecentDriverLog failed", e);
             setStatus(tr("Log-Lesefehler: ", "Log read error: ") + e.getMessage(), COL_ERR);
         }
+    }
+
+    private void launchExportLogPicker() {
+        File runDir = new File(getObbDir(), "run");
+        if (!Se64LogExporter.hasExportableLogs(runDir)) {
+            setStatus(getString(R.string.se64_export_log_empty), COL_WARN);
+            return;
+        }
+        try {
+            Intent create = new Intent(Intent.ACTION_CREATE_DOCUMENT);
+            create.addCategory(Intent.CATEGORY_OPENABLE);
+            create.setType("application/zip");
+            create.putExtra(Intent.EXTRA_TITLE, Se64LogExporter.suggestedZipFilename());
+            startActivityForResult(create, REQUEST_EXPORT_LOG);
+        } catch (Exception e) {
+            setStatus(getString(R.string.se64_export_log_err, String.valueOf(e.getMessage())), COL_ERR);
+        }
+    }
+
+    private void exportGitHubLogAsync(final Uri targetUri) {
+        setStatus(getString(R.string.se64_export_log_working), COL_WARN);
+        final File runDir = new File(getObbDir(), "run");
+        new Thread(() -> {
+            try {
+                List<File> stopdumps = Se64LogExporter.findStopdumps(runDir, Se64LogExporter.MAX_STOPDUMPS);
+                String header = buildDiagnosticHeader(runDir, stopdumps);
+                Se64LogExporter.ExportStats stats;
+                try (java.io.OutputStream out = getContentResolver().openOutputStream(targetUri, "w")) {
+                    if (out == null) throw new IOException("Cannot open output stream");
+                    stats = Se64LogExporter.writeGitHubLogZip(out, header, runDir);
+                }
+                final long kb = Math.max(1L, (stats.zipBytes + 1023L) / 1024L);
+                final int sdCount = stats.stopdumpCount;
+                runOnUiThread(() -> setStatus(
+                        getString(R.string.se64_export_log_ok, kb, sdCount), COL_OK));
+            } catch (Exception e) {
+                Log.e(TAG, "exportGitHubLogAsync failed", e);
+                final String msg = e.getMessage() != null ? e.getMessage() : e.getClass().getSimpleName();
+                runOnUiThread(() -> setStatus(
+                        getString(R.string.se64_export_log_err, msg), COL_ERR));
+            }
+        }, "se64-log-export").start();
     }
 
     private void renderDataAeState() {
@@ -2712,6 +2742,11 @@ public class Se64LauncherActivity extends Activity {
         if (requestCode == REQUEST_VK_DRIVER) {
             if (resultCode != Activity.RESULT_OK || data == null || data.getData() == null) return;
             importVulkanDriverAsync(data.getData());
+            return;
+        }
+        if (requestCode == REQUEST_EXPORT_LOG) {
+            if (resultCode != Activity.RESULT_OK || data == null || data.getData() == null) return;
+            exportGitHubLogAsync(data.getData());
             return;
         }
         if (requestCode == REQUEST_GOG_TREE || requestCode == REQUEST_STEAM_TREE) {

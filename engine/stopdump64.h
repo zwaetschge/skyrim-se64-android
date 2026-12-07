@@ -199,7 +199,7 @@ static inline int se_stop_file64(const SeStopReport64*r,const char*dir,unsigned 
  int saved=errno,rc=-1;
  if(!dir||!dir[0])dir=".";
  int n=snprintf(path,cap,"%s/stopdump-%"PRIu64"-%u.jsonl",dir,r->tid,serial);if(n<0||(size_t)n>=cap){errno=saved;return -1;}
- int fd=open(path,O_WRONLY|O_CREAT|O_EXCL|O_NOFOLLOW|O_CLOEXEC,0600);
+ int fd=open(path,O_WRONLY|O_CREAT|O_EXCL|O_NOFOLLOW|O_CLOEXEC,0644);
  if(fd<0&&errno==EEXIST)rc=-2;
  if(fd>=0){FILE*f=fdopen(fd,"w");if(f){rc=se_stop_write64(f,r);if(fclose(f))rc=-1;}else close(fd);}
  errno=saved;return rc;

@@ -27,4 +27,11 @@
     <string name="se64_vk_picker_title">Custom-Vulkan-Treiber wählen</string>
     <string name="se64_vk_picker_cancel">Abbrechen</string>
     <string name="se64_vk_picker_err">Dateiauswahl konnte nicht geöffnet werden: %1$s</string>
+
+    <!-- GitHub Log Export (DE) -->
+    <string name="se64_export_log_btn">Log für GitHub exportieren</string>
+    <string name="se64_export_log_working">Exportiere GitHub-Log-Paket…</string>
+    <string name="se64_export_log_ok">GitHub-Log-Paket exportiert (%1$d KB, %2$d Stopdump(s)).</string>
+    <string name="se64_export_log_err">Log-Export fehlgeschlagen: %1$s</string>
+    <string name="se64_export_log_empty">Noch kein Driver-Log oder Stopdump vorhanden — starte Skyrim zuerst einmal.</string>
 </resources>
