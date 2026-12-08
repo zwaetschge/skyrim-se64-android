@@ -881,6 +881,87 @@ public final class Se64ConfigStore {
      * DefaultObject {@code 0x16c}) and hides the "Available Now: Skyrim Anniversary Upgrade!" banner
      * ({@code 0x1406015b0}).
      */
+    public static final double DEFAULT_WORLD_FOV_16_9 = 75.0;
+    public static final double DEFAULT_FIRST_PERSON_FOV_16_9 = 80.0;
+
+    /**
+     * Computes horizontal FOV for non-16:9 aspect ratios (e.g. 4:3, 16:10) that preserves
+     * the same vertical view angle as Skyrim SE's 16:9 default.
+     */
+    public static double computeAspectFov(AspectRatio ar, double base16x9Fov) {
+        if (ar == null || ar == AspectRatio.ASPECT_16_9) return base16x9Fov;
+        double aspect = (double) ar.baseWidth / (double) ar.baseHeight;
+        double rad = 2.0 * Math.atan(Math.tan(Math.toRadians(base16x9Fov) * 0.5) * aspect / (16.0 / 9.0));
+        return Math.round(Math.toDegrees(rad) * 10.0) / 10.0;
+    }
+
+    /**
+     * Synchronizes aspect-aware FOV ({@code fDefaultWorldFOV}, {@code fDefault1stPersonFOV},
+     * {@code fDefaultFOV}) in {@code Skyrim.INI} when a 4:3 or 16:10 render aspect ratio is active,
+     * and cleanly restores 16:9 defaults if switching back from an auto-applied FOV.
+     */
+    public static void syncAspectFovIni(File runDir, File profileDir, GraphicsConfig cfg) throws IOException {
+        if (runDir == null || cfg == null) return;
+        AspectRatio ar = cfg.effectiveAspectRatio();
+        File marker = new File(runDir, "se64.autofov");
+        String prevMarker = readAsciiIfExists(marker, 256);
+        boolean hadAutoFov = prevMarker != null && !prevMarker.trim().isEmpty();
+        if (ar == AspectRatio.ASPECT_16_9 && !hadAutoFov) {
+            return;
+        }
+        double worldFov = computeAspectFov(ar, DEFAULT_WORLD_FOV_16_9);
+        double fpFov = computeAspectFov(ar, DEFAULT_FIRST_PERSON_FOV_16_9);
+        String worldStr = String.format(Locale.US, "%.4f", worldFov);
+        String fpStr = String.format(Locale.US, "%.4f", fpFov);
+        String prevWorld = null;
+        if (hadAutoFov) {
+            String[] parts = prevMarker.trim().split("\\|");
+            if (parts.length >= 2) prevWorld = parts[1].trim();
+        }
+        java.util.List<File> candidates = new java.util.ArrayList<>();
+        String[] rels = new String[] {
+                "Documents/My Games/Skyrim Special Edition GOG/Skyrim.INI",
+                "Documents/My Games/Skyrim Special Edition/Skyrim.INI"
+        };
+        if (profileDir != null) {
+            for (String r : rels) candidates.add(new File(profileDir, r));
+        }
+        for (String r : rels) candidates.add(new File(runDir, r));
+        boolean patchedAny = false;
+        for (File iniFile : candidates) {
+            if (!iniFile.isFile()) continue;
+            String existing = readAsciiIfExists(iniFile, 131072);
+            if (existing == null || existing.trim().isEmpty()) continue;
+            String curWorld = readIniValue(existing, "Display", "fDefaultWorldFOV");
+            if (ar == AspectRatio.ASPECT_16_9 && curWorld != null && prevWorld != null
+                    && !curWorld.equals(prevWorld)) {
+                /* User manually customized FOV in Skyrim.INI — respect their override. */
+                continue;
+            }
+            if (worldStr.equals(curWorld)
+                    && fpStr.equals(readIniValue(existing, "Display", "fDefault1stPersonFOV"))
+                    && worldStr.equals(readIniValue(existing, "General", "fDefaultFOV"))) {
+                patchedAny = true;
+                continue;
+            }
+            Map<String, String> patches = new LinkedHashMap<>();
+            patches.put("Display:fDefaultWorldFOV", worldStr);
+            patches.put("Display:fDefault1stPersonFOV", fpStr);
+            patches.put("General:fDefaultFOV", worldStr);
+            String updated = patchIniSections(existing, patches);
+            byte[] bytes = updated.getBytes(StandardCharsets.US_ASCII);
+            assertStrictAsciiCrlf(bytes, iniFile.getName());
+            atomicWrite(iniFile, bytes);
+            patchedAny = true;
+        }
+        if (ar == AspectRatio.ASPECT_16_9) {
+            if (marker.exists()) marker.delete();
+        } else if (patchedAny || !hadAutoFov) {
+            String rec = ar.id + "|" + worldStr + "|" + fpStr + "\n";
+            atomicWrite(marker, rec.getBytes(StandardCharsets.US_ASCII));
+        }
+    }
+
     public static boolean syncAnniversaryPrefs(File runDir, File profileDir) throws IOException {
         boolean aeActive = isAnniversaryContentActive(runDir);
         String want = aeActive ? "1" : "0";

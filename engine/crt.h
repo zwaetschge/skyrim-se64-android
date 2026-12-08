@@ -220,9 +220,11 @@ static inline int se_crt_vsprintf(SeCpu *c,SeCrt *p,int secure){
         else if(ch=='z'||ch=='j'||ch=='t'){bits=64;length=1;SE_FMT_NEXT();}
         else if(ch=='I'){length=1;SE_FMT_NEXT();if(ch=='6'){SE_FMT_NEXT();if(ch!='4')SE_FMT_RETURN(c->error=SE_TARGET);bits=64;SE_FMT_NEXT();}
             else if(ch=='3'){SE_FMT_NEXT();if(ch!='2')SE_FMT_RETURN(c->error=SE_TARGET);bits=32;SE_FMT_NEXT();}else bits=64;}
+        int upper_wide=(!length)&&(ch=='C'||ch=='S');
+        if(upper_wide)ch=(ch=='C')?'c':'s';
         int integer=ch=='d'||ch=='i'||ch=='u'||ch=='x'||ch=='X'||ch=='o',is_signed=ch=='d'||ch=='i',floating=ch=='f'||ch=='F'||ch=='e'||ch=='E'||ch=='g'||ch=='G';
         if(!integer&&!floating&&ch!='s'&&ch!='c'&&ch!='p')SE_FMT_RETURN(c->error=SE_TARGET);
-        int wide=long_only&&(ch=='s'||ch=='c');
+        int wide=upper_wide||(long_only&&(ch=='s'||ch=='c'));
         if(length&&!integer&&!wide&&!(floating&&long_only))SE_FMT_RETURN(c->error=SE_TARGET);
         if((plus||space)&&!is_signed&&!floating)SE_FMT_RETURN(c->error=SE_TARGET);
         if(alt&&ch!='x'&&ch!='X'&&ch!='o'&&!floating)SE_FMT_RETURN(c->error=SE_TARGET);

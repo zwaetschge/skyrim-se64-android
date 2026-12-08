@@ -129,6 +129,7 @@ typedef enum Se64SkseFnId64 {
     SE64_FN_UI_GET_INT,
     SE64_FN_UI_GET_FLOAT,
     SE64_FN_UI_GET_STRING,
+    SE64_FN_UI_INVOKE,
     SE64_FN_UI_INVOKE_BOOL,
     SE64_FN_UI_INVOKE_INT,
     SE64_FN_UI_INVOKE_FLOAT,
@@ -1051,6 +1052,7 @@ static const Se64SkseFnDesc64 SE64_SKSE_FN_DESCS64[] = {
     { SE64_FN_UI_GET_INT,             "UI", "GetInt",             1u, SE64_PT_INT,     2u, { SE64_PT_STRING, SE64_PT_STRING } },
     { SE64_FN_UI_GET_FLOAT,           "UI", "GetFloat",           1u, SE64_PT_FLOAT,   2u, { SE64_PT_STRING, SE64_PT_STRING } },
     { SE64_FN_UI_GET_STRING,          "UI", "GetString",          1u, SE64_PT_STRING,  2u, { SE64_PT_STRING, SE64_PT_STRING } },
+    { SE64_FN_UI_INVOKE,              "UI", "Invoke",             1u, SE64_PT_NONE,    2u, { SE64_PT_STRING, SE64_PT_STRING } },
     { SE64_FN_UI_INVOKE_BOOL,         "UI", "InvokeBool",         1u, SE64_PT_NONE,    3u, { SE64_PT_STRING, SE64_PT_STRING, SE64_PT_BOOL } },
     { SE64_FN_UI_INVOKE_INT,          "UI", "InvokeInt",          1u, SE64_PT_NONE,    3u, { SE64_PT_STRING, SE64_PT_STRING, SE64_PT_INT } },
     { SE64_FN_UI_INVOKE_FLOAT,        "UI", "InvokeFloat",        1u, SE64_PT_NONE,    3u, { SE64_PT_STRING, SE64_PT_STRING, SE64_PT_FLOAT } },
@@ -7738,9 +7740,11 @@ static inline void se64_skse_ui_queue_native64(SeCpu *c, uint8_t kind, uint64_t 
     op.target = strdup(target);
     if (!op.target) return;
     if (!is_array) {
-        op.args = (Se64SkseUiArg64 *)calloc(1u, sizeof *op.args);
-        if (!op.args || !se64_skse_ui_scalar64(c, val_var, ptype, &op.args[0])) { se64_skse_ui_op_free64(&op); return; }
-        op.argc = 1u;
+        if (ptype != SE64_PT_NONE) {
+            op.args = (Se64SkseUiArg64 *)calloc(1u, sizeof *op.args);
+            if (!op.args || !se64_skse_ui_scalar64(c, val_var, ptype, &op.args[0])) { se64_skse_ui_op_free64(&op); return; }
+            op.argc = 1u;
+        }
     } else {
         uint64_t arr = 0u; uint32_t len = 0u;
         if (val_var && se64_wh_try_load_u64(c, val_var + SE64_SKSE_OFF_VAR_DATA, &arr) && arr)
@@ -7974,6 +7978,7 @@ static inline int se64_skse_handle_papyrus_dispatch64(Se64SkseRuntime64 *rt, SeC
         case SE64_FN_UI_SET_INT:    se64_skse_ui_queue_native64(c, 2u, pvars[0], pvars[1], pvars[2], SE64_PT_INT, 0); break;
         case SE64_FN_UI_SET_FLOAT:  se64_skse_ui_queue_native64(c, 2u, pvars[0], pvars[1], pvars[2], SE64_PT_FLOAT, 0); break;
         case SE64_FN_UI_SET_STRING: se64_skse_ui_queue_native64(c, 2u, pvars[0], pvars[1], pvars[2], SE64_PT_STRING, 0); break;
+        case SE64_FN_UI_INVOKE:         se64_skse_ui_queue_native64(c, 1u, pvars[0], pvars[1], 0u, SE64_PT_NONE, 0); break;
         case SE64_FN_UI_INVOKE_BOOL:    se64_skse_ui_queue_native64(c, 1u, pvars[0], pvars[1], pvars[2], SE64_PT_BOOL, 0); break;
         case SE64_FN_UI_INVOKE_INT:     se64_skse_ui_queue_native64(c, 1u, pvars[0], pvars[1], pvars[2], SE64_PT_INT, 0); break;
         case SE64_FN_UI_INVOKE_FLOAT:   se64_skse_ui_queue_native64(c, 1u, pvars[0], pvars[1], pvars[2], SE64_PT_FLOAT, 0); break;

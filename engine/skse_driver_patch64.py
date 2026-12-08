@@ -92,6 +92,22 @@ def patch_driver(src_text: str) -> str:
         raise RuntimeError('Missing second destroy64 anchor')
     out = out.replace(d2, d2_rep, 1)
 
+    # 5. Wire XInput gamepad edges into SKSE Scaleform GetLastKeycode/GetLastControl
+    xp_decl_anchor = 'static int child_xinput_state(void*context,uint32_t user,uint8_t out[16]){'
+    if xp_decl_anchor in out:
+        out = out.replace(
+            xp_decl_anchor,
+            'static inline void se64_skse_note_xinput_bytes64(const uint8_t out[16]);\n' + xp_decl_anchor,
+            1,
+        )
+    xp_ret_anchor = 'se_xinput_shm_state_bytes(&state,out);return 1;'
+    if xp_ret_anchor in out:
+        out = out.replace(
+            xp_ret_anchor,
+            'se_xinput_shm_state_bytes(&state,out);se64_skse_note_xinput_bytes64(out);return 1;',
+            1,
+        )
+
     return out
 
 

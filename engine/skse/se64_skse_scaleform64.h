@@ -510,8 +510,8 @@ static inline int se64_skse_controlmap_revlookup64(
 }
 
 /* Process-wide last gamepad/keyboard SKSE keycode edges (no _Thread_local: Gate G2 compliant). */
-static int32_t  se64_skse_last_down_kc64 = -1;
-static int32_t  se64_skse_last_up_kc64   = -1;
+static int32_t  se64_skse_last_down_kc64 = 0;
+static int32_t  se64_skse_last_up_kc64   = 0;
 static uint32_t se64_skse_last_xpad_bits64 = 0u;
 
 static inline int32_t se64_skse_xpad_bit_to_kc64(uint32_t mask) {
@@ -664,7 +664,7 @@ static inline int se64_skse_scaleform_handle_gfx_call64(Se64SkseScaleformCtx64 *
                 int is_down = (argc >= 1u && args_va) ? (se64_skse_gfx_read_number64(c, args_va, 1.0) != 0.0) : 1;
                 int32_t kc = __atomic_load_n(is_down ? &se64_skse_last_down_kc64 : &se64_skse_last_up_kc64, __ATOMIC_ACQUIRE);
                 if (kc <= 0 && st && st->last_keycode > 0u) kc = (int32_t)st->last_keycode;
-                if (kc <= 0) kc = -1;
+                if (kc <= 0) kc = 0; /* Never return -1: collides with SkyUI unbound key sentinel (-1) */
                 (void)se64_skse_gfx_write_number64(c, retval_va, (double)kc);
             }
             break;

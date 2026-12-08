@@ -258,6 +258,7 @@ public class Se64Activity extends SDLActivity {
         stageRunInputs(obbRoot);
         try {
             boolean aeActive = Se64ConfigStore.syncAnniversaryPrefs(runDir, profileDir);
+            Se64ConfigStore.syncAspectFovIni(runDir, profileDir, Se64ConfigStore.readGraphics(runDir));
             Log.i(TAG, "anniversary prefs synced aeActive=" + aeActive);
         } catch (Exception e) {
             Log.w(TAG, "syncAnniversaryPrefs failed: " + e.getMessage());
