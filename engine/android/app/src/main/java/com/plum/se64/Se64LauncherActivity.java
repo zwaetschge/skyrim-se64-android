@@ -174,6 +174,8 @@ public class Se64LauncherActivity extends Activity {
     private Se64SkyrimTheme.SegmentedControl qualitySeg;
     private TextView qualityHintText;
     private Se64SkyrimTheme.SegmentedControl aspectRatioSeg;
+    private Se64SkyrimTheme.SegmentedControl fovPresetSeg;
+    private TextView fovHintText;
     private TextView renderScaleValueText;
     private SeekBar renderScaleSeek;
     private TextView chip75;
@@ -190,6 +192,8 @@ public class Se64LauncherActivity extends Activity {
     private Se64SkyrimTheme.SegmentedControl touchOpacitySeg;
     private Se64SkyrimTheme.ToggleRow touchAdaptiveToggle;
     private Se64SkyrimTheme.SegmentedControl timedAutosaveSeg;
+    private Spinner extraBtnCSpinner;
+    private Spinner extraBtnZSpinner;
     private Se64SkyrimTheme.ToggleRow thermalStepdownToggle;
     private Se64SkyrimTheme.ToggleRow perfBoostToggle;
     private Se64SkyrimTheme.ToggleRow fix1pToggle;
@@ -1115,12 +1119,37 @@ public class Se64LauncherActivity extends Activity {
         aspectRatioSeg.setOnSelectListener(idx -> {
             int pct = renderScaleSeek != null ? (50 + renderScaleSeek.getProgress() * 5) : 100;
             updateRenderScaleUi(pct);
+            updateFovHintUi();
             if (!suppressUiEvents) {
                 refreshDashboardAndBadges();
                 scheduleAutoSave();
             }
         });
         left.addView(aspectRatioSeg);
+
+        /* Field of View (FOV) Selector: Auto (aspect-aware) or fixed presets */
+        left.addView(makeFieldLabel(getString(R.string.se64_fov_section)), topMargin(8));
+        Se64ConfigStore.FovPreset[] fovVals = Se64ConfigStore.FovPreset.values();
+        String[] fovLabels = new String[fovVals.length];
+        for (int i = 0; i < fovVals.length; i++) {
+            fovLabels[i] = fovVals[i] == Se64ConfigStore.FovPreset.AUTO
+                    ? getString(R.string.se64_fov_auto)
+                    : fovVals[i].label(isDe());
+        }
+        fovPresetSeg = new Se64SkyrimTheme.SegmentedControl(this, density, fovLabels);
+        fovPresetSeg.setOnSelectListener(idx -> {
+            updateFovHintUi();
+            if (!suppressUiEvents) {
+                refreshDashboardAndBadges();
+                scheduleAutoSave();
+            }
+        });
+        left.addView(fovPresetSeg);
+
+        fovHintText = new TextView(this);
+        fovHintText.setTextColor(COL_TEXT_MUTED);
+        fovHintText.setTextSize(TypedValue.COMPLEX_UNIT_SP, 10.5f);
+        left.addView(fovHintText, topMargin(3));
 
         /* Render Scale Header + 1-Tap Chips + Custom Gold SeekBar */
         LinearLayout scaleHdr = new LinearLayout(this);
@@ -1305,6 +1334,59 @@ public class Se64LauncherActivity extends Activity {
         });
         right.addView(timedAutosaveSeg);
 
+        /* Extra Handheld Buttons (M1 = BUTTON_C, M2 = BUTTON_Z) */
+        right.addView(makeFieldLabel(getString(R.string.se64_extra_btn_section)), topMargin(8));
+        List<String> extraLabels = new ArrayList<>();
+        for (Se64ConfigStore.ExtraButtonAction a : Se64ConfigStore.ExtraButtonAction.values()) {
+            extraLabels.add(a.label(isDe()));
+        }
+        LinearLayout extraRow = new LinearLayout(this);
+        extraRow.setOrientation(LinearLayout.HORIZONTAL);
+        LinearLayout m1Col = new LinearLayout(this);
+        m1Col.setOrientation(LinearLayout.VERTICAL);
+        TextView m1Lbl = new TextView(this);
+        m1Lbl.setText(getString(R.string.se64_extra_btn_m1));
+        m1Lbl.setTextColor(COL_TEXT_MUTED);
+        m1Lbl.setTextSize(TypedValue.COMPLEX_UNIT_SP, 10.5f);
+        m1Col.addView(m1Lbl);
+        extraBtnCSpinner = makeSpinner();
+        setSpinnerItems(extraBtnCSpinner, extraLabels);
+        extraBtnCSpinner.setOnItemSelectedListener(new AdapterView.OnItemSelectedListener() {
+            @Override public void onItemSelected(AdapterView<?> p, View v, int pos, long id) {
+                if (!suppressUiEvents && initialLoadComplete) scheduleAutoSave();
+            }
+            @Override public void onNothingSelected(AdapterView<?> p) {}
+        });
+        m1Col.addView(extraBtnCSpinner, topMargin(2));
+        extraRow.addView(m1Col, new LinearLayout.LayoutParams(0, LinearLayout.LayoutParams.WRAP_CONTENT, 1f));
+
+        LinearLayout m2Col = new LinearLayout(this);
+        m2Col.setOrientation(LinearLayout.VERTICAL);
+        TextView m2Lbl = new TextView(this);
+        m2Lbl.setText(getString(R.string.se64_extra_btn_m2));
+        m2Lbl.setTextColor(COL_TEXT_MUTED);
+        m2Lbl.setTextSize(TypedValue.COMPLEX_UNIT_SP, 10.5f);
+        m2Col.addView(m2Lbl);
+        extraBtnZSpinner = makeSpinner();
+        setSpinnerItems(extraBtnZSpinner, extraLabels);
+        extraBtnZSpinner.setOnItemSelectedListener(new AdapterView.OnItemSelectedListener() {
+            @Override public void onItemSelected(AdapterView<?> p, View v, int pos, long id) {
+                if (!suppressUiEvents && initialLoadComplete) scheduleAutoSave();
+            }
+            @Override public void onNothingSelected(AdapterView<?> p) {}
+        });
+        m2Col.addView(extraBtnZSpinner, topMargin(2));
+        LinearLayout.LayoutParams m2Lp = new LinearLayout.LayoutParams(0, LinearLayout.LayoutParams.WRAP_CONTENT, 1f);
+        m2Lp.leftMargin = dp(8);
+        extraRow.addView(m2Col, m2Lp);
+        right.addView(extraRow, topMargin(2));
+
+        TextView extraHint = new TextView(this);
+        extraHint.setText(getString(R.string.se64_extra_btn_hint));
+        extraHint.setTextColor(COL_TEXT_MUTED);
+        extraHint.setTextSize(TypedValue.COMPLEX_UNIT_SP, 10.2f);
+        right.addView(extraHint, topMargin(3));
+
         /* Custom Vulkan Driver Selector + SAF Import (.zip / .so) */
         right.addView(makeFieldLabel(getString(R.string.se64_vk_section)), topMargin(10));
         boolean hasTurnip = Se64VulkanDriverStore.hasBundledTurnip(this);
@@ -1407,6 +1489,28 @@ public class Se64LauncherActivity extends Activity {
             if (idx >= 0 && idx < vals.length) return vals[idx];
         }
         return Se64ConfigStore.AspectRatio.ASPECT_16_9;
+    }
+
+    private Se64ConfigStore.FovPreset selectedFovPreset() {
+        if (fovPresetSeg != null) {
+            int idx = fovPresetSeg.getSelectedIndex();
+            Se64ConfigStore.FovPreset[] vals = Se64ConfigStore.FovPreset.values();
+            if (idx >= 0 && idx < vals.length) return vals[idx];
+        }
+        return Se64ConfigStore.FovPreset.AUTO;
+    }
+
+    private void updateFovHintUi() {
+        if (fovHintText == null) return;
+        Se64ConfigStore.FovPreset fp = selectedFovPreset();
+        Se64ConfigStore.AspectRatio ar = selectedAspectRatio();
+        if (fp == Se64ConfigStore.FovPreset.AUTO) {
+            double wf = Se64ConfigStore.computeAspectFov(ar, Se64ConfigStore.DEFAULT_WORLD_FOV_16_9);
+            double ff = Se64ConfigStore.computeAspectFov(ar, Se64ConfigStore.DEFAULT_FIRST_PERSON_FOV_16_9);
+            fovHintText.setText(getString(R.string.se64_fov_hint_auto, ar.id, wf, ff));
+        } else {
+            fovHintText.setText(getString(R.string.se64_fov_hint_preset, fp.worldFov, fp.firstPersonFov));
+        }
     }
 
     private void updateRenderScaleUi(int pct) {
@@ -1739,6 +1843,10 @@ public class Se64LauncherActivity extends Activity {
         if (aspectRatioSeg != null) {
             aspectRatioSeg.setSelectedIndex(gfxConfig.effectiveAspectRatio().ordinal(), false);
         }
+        if (fovPresetSeg != null) {
+            fovPresetSeg.setSelectedIndex(gfxConfig.effectiveFovPreset().ordinal(), false);
+        }
+        updateFovHintUi();
 
         int scalePct = gfxConfig.effectiveScalePct();
         renderScaleSeek.setProgress(Math.max(0, Math.min(10, (scalePct - 50) / 5)));
@@ -1779,6 +1887,12 @@ public class Se64LauncherActivity extends Activity {
             if (AUTOSAVE_OPTIONS[i] == uiConfig.timedAutosaveMin) { asIdx = i; break; }
         }
         timedAutosaveSeg.setSelectedIndex(asIdx, false);
+        if (extraBtnCSpinner != null && uiConfig.extraButtonC != null) {
+            extraBtnCSpinner.setSelection(uiConfig.extraButtonC.ordinal(), false);
+        }
+        if (extraBtnZSpinner != null && uiConfig.extraButtonZ != null) {
+            extraBtnZSpinner.setSelection(uiConfig.extraButtonZ.ordinal(), false);
+        }
 
         thermalStepdownToggle.setChecked(gfxConfig.thermalStepdown);
         perfBoostToggle.setChecked(gfxConfig.perfBoost);
@@ -1904,6 +2018,7 @@ public class Se64LauncherActivity extends Activity {
                 Se64ConfigStore.applyGraphics(runDir, cfg, null);
                 Se64ConfigStore.writeUiConfig(runDir, uCfg);
                 Se64ConfigStore.syncAnniversaryPrefs(runDir, profileDir);
+                Se64ConfigStore.syncAspectFovIni(runDir, profileDir, cfg);
                 Se64ConfigStore.applyLanguage(runDir, profileDir, lang.iniValue, voice);
                 if (!pname.isEmpty()) {
                     getSharedPreferences(PREFS_NAME, MODE_PRIVATE).edit().putString("player_name", pname).apply();
@@ -1930,6 +2045,7 @@ public class Se64LauncherActivity extends Activity {
             cfg.quality = Se64ConfigStore.QualityPreset.values()[qualitySeg.getSelectedIndex()];
         }
         cfg.aspectRatio = selectedAspectRatio();
+        cfg.fovPreset = selectedFovPreset();
         int pct = renderScaleSeek != null ? (50 + renderScaleSeek.getProgress() * 5) : 100;
         cfg.renderScalePct = pct;
         cfg.resolution = Se64ConfigStore.ResolutionPreset.fromSize(
@@ -1993,6 +2109,15 @@ public class Se64LauncherActivity extends Activity {
         if (timedAutosaveSeg != null) {
             u.timedAutosaveMin = AUTOSAVE_OPTIONS[timedAutosaveSeg.getSelectedIndex()];
         }
+        Se64ConfigStore.ExtraButtonAction[] exVals = Se64ConfigStore.ExtraButtonAction.values();
+        if (extraBtnCSpinner != null) {
+            int p = extraBtnCSpinner.getSelectedItemPosition();
+            u.extraButtonC = (p >= 0 && p < exVals.length) ? exVals[p] : Se64ConfigStore.ExtraButtonAction.OFF;
+        }
+        if (extraBtnZSpinner != null) {
+            int p = extraBtnZSpinner.getSelectedItemPosition();
+            u.extraButtonZ = (p >= 0 && p < exVals.length) ? exVals[p] : Se64ConfigStore.ExtraButtonAction.OFF;
+        }
         return u;
     }
 
@@ -2007,6 +2132,7 @@ public class Se64LauncherActivity extends Activity {
             Se64ConfigStore.applyGraphics(runDir, cfg, coOpActiveActorsOverride);
             Se64ConfigStore.writeUiConfig(runDir, uCfg);
             Se64ConfigStore.syncAnniversaryPrefs(runDir, profileDir);
+            Se64ConfigStore.syncAspectFovIni(runDir, profileDir, cfg);
             Se64ConfigStore.applyLanguage(runDir, profileDir, lang.iniValue, voice);
             if (modTabController != null) {
                 modTabController.saveCurrentOverlayState();

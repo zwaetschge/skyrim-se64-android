@@ -47,6 +47,39 @@ static inline int se_prefs_override64_match(SeCpu*c,uint64_t filename){
  if(n==sizeof name)return 0;const char*base=name;for(size_t i=0;i<n;++i)if(name[i]=='\\'||name[i]=='/')base=name+i+1;
  return strlen(base)==15&&se_folder_ascii_n_equal(base,"SkyrimPrefs.ini",15);
 }
+/* Opt-in custom INI overlay (se64.custom.ini in cwd/run dir). Snapshotted once
+ * like se64.prefs.ini (regular, <=1MiB, plain ASCII, no NUL/BOM). When present:
+ * - SkyrimCustom.ini reads are answered directly from the snapshot (returns 2).
+ * - Skyrim.ini reads check the snapshot first as a key-level overlay (returns 1),
+ *   falling through to the installed Skyrim.INI for any key not in se64.custom.ini.
+ * Absent file: active=0, zero guest bytes read, strict cold prefix unchanged. */
+static SePrefsOverride64 se_custom_override64_state;
+static pthread_once_t se_custom_override64_once=PTHREAD_ONCE_INIT;
+#ifndef SE64_CUSTOM_OVERRIDE_FILE64
+#define SE64_CUSTOM_OVERRIDE_FILE64 "se64.custom.ini"
+#endif
+static void se_custom_override64_load(void){
+ int fd=open(SE64_CUSTOM_OVERRIDE_FILE64,O_RDONLY|O_NOFOLLOW|O_CLOEXEC);if(fd<0)return;
+ struct stat st;uint8_t*data=NULL;size_t size=0,offset=0;const char*why=NULL;
+ if(fstat(fd,&st)||!S_ISREG(st.st_mode)||st.st_size<0||st.st_size>1048576)why="not a regular file <=1MiB";
+ else{size=(size_t)st.st_size;data=malloc(size?size:1);if(!data)why="no memory";}
+ while(!why&&offset<size){ssize_t n=read(fd,data+offset,size-offset);if(n<0&&errno==EINTR)continue;if(n<=0){why="short read";break;}offset+=(size_t)n;}
+ close(fd);
+ if(!why){for(size_t i=0;i<size;++i)if(!data[i]||data[i]>127){why="non-ASCII, NUL or BOM byte";break;}}
+ if(why){free(data);fprintf(stderr,"nt64 control custom_ini_override=0 rejected=%s path=%s\n",why,SE64_CUSTOM_OVERRIDE_FILE64);return;}
+ se_custom_override64_state=(SePrefsOverride64){data,size,1};
+ fprintf(stderr,"nt64 control custom_ini_override=1 bytes=%llu path=%s\n",(unsigned long long)size,SE64_CUSTOM_OVERRIDE_FILE64);
+}
+static inline int se_custom_override64_match(SeCpu*c,uint64_t filename){
+ pthread_once(&se_custom_override64_once,se_custom_override64_load);
+ if(!se_custom_override64_state.active||!filename)return 0;
+ char name[260];size_t n;for(n=0;n<sizeof name;++n){if(filename+n<filename)return 0;name[n]=(char)se_load(c,filename+n,1);if(c->error)return 0;if(!name[n])break;}
+ if(n==sizeof name)return 0;const char*base=name;for(size_t i=0;i<n;++i)if(name[i]=='\\'||name[i]=='/')base=name+i+1;
+ size_t blen=strlen(base);
+ if(blen==16&&se_folder_ascii_n_equal(base,"SkyrimCustom.ini",16))return 2;
+ if(blen==10&&se_folder_ascii_n_equal(base,"Skyrim.ini",10))return 1;
+ return 0;
+}
 static inline int se_ini_equal(const uint8_t*data,size_t length,const char*name){
  return strlen(name)==length&&se_folder_ascii_n_equal((const char*)data,name,length);
 }
@@ -67,6 +100,9 @@ static inline int se_ini_probe_missing(SeCpu*c,const SeFolders64*folders,uint64_
  char section[256],key[256];if(se_ini_name(c,section_guest,section)||se_ini_name(c,key_guest,key))return c->error;
  if(!folders||!filename)return c->error=SE_TARGET;SeFolders64 mapping=*folders;mapping.flags|=SE_FOLDER_ASCII_CASEFOLD;
  if(se_prefs_override64_match(c,filename)){if(file_present)*file_present=1;if(se_ini_key_present(se_prefs_override64_state.data,se_prefs_override64_state.size,section,key))return c->error=SE_TARGET;return 0;}if(c->error)return c->error;
+ {int cm=se_custom_override64_match(c,filename);if(c->error)return c->error;
+  if(cm==2){if(file_present)*file_present=1;if(se_ini_key_present(se_custom_override64_state.data,se_custom_override64_state.size,section,key))return c->error=SE_TARGET;return 0;}
+  if(cm==1&&se_ini_key_present(se_custom_override64_state.data,se_custom_override64_state.size,section,key)){if(file_present)*file_present=1;return c->error=SE_TARGET;}}
  char leaf[260];uint32_t error;int parent=se_folder_parent(c,&mapping,filename,leaf,&error);if(c->error)return c->error;
  if(parent<0){if(error!=2&&error!=3)return c->error=SE_TARGET;return 0;}
  int fd=openat(parent,leaf,O_RDONLY|O_NOFOLLOW|O_CLOEXEC);int failure=errno;close(parent);

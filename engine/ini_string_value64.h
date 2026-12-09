@@ -23,6 +23,9 @@ static inline int se_ini_lookup_ascii(const uint8_t*data,size_t size,const char*
 static inline int se_ini_read_ascii_value_n64(SeCpu*c,const SeFolders64*folders,uint64_t section_guest,uint64_t key_guest,uint64_t filename,uint8_t*text,size_t capacity,int truncate,size_t*length,int*found,int*file_present){
  if(!folders||!filename)return c->error=SE_TARGET;char section[256],key[256];if(se_ini_name(c,section_guest,section)||se_ini_name(c,key_guest,key))return c->error;
  if(se_prefs_override64_match(c,filename)){*length=0;*file_present=1;*found=se_ini_lookup_ascii_n64(se_prefs_override64_state.data,se_prefs_override64_state.size,section,key,text,capacity,truncate,length);if(*found<0)return c->error=SE_TARGET;return 0;}if(c->error)return c->error;
+ {int cm=se_custom_override64_match(c,filename);if(c->error)return c->error;
+  if(cm==2){*length=0;*file_present=1;*found=se_ini_lookup_ascii_n64(se_custom_override64_state.data,se_custom_override64_state.size,section,key,text,capacity,truncate,length);if(*found<0)return c->error=SE_TARGET;return 0;}
+  if(cm==1){size_t clen=0;int cf=se_ini_lookup_ascii_n64(se_custom_override64_state.data,se_custom_override64_state.size,section,key,text,capacity,truncate,&clen);if(cf<0)return c->error=SE_TARGET;if(cf>0){*length=clen;*found=1;*file_present=1;return 0;}}}
  SeFolders64 mapping=*folders;mapping.flags|=SE_FOLDER_ASCII_CASEFOLD;char leaf[260];uint32_t error;int parent=se_folder_parent(c,&mapping,filename,leaf,&error),fd=-1;
  if(c->error)return c->error;if(parent<0){if(error!=2&&error!=3)return c->error=SE_TARGET;}else{fd=openat(parent,leaf,O_RDONLY|O_NOFOLLOW|O_CLOEXEC);int failure=errno;close(parent);if(fd<0&&failure!=ENOENT)return c->error=SE_TARGET;}
  *length=0;*found=0;*file_present=fd>=0;

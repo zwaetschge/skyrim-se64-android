@@ -799,6 +799,7 @@ public final class Se64SksePexGenerator {
                 nat("GetInt", "Int", true, "menuName", "String", "target", "String"),
                 nat("GetFloat", "Float", true, "menuName", "String", "target", "String"),
                 nat("GetString", "String", true, "menuName", "String", "target", "String"),
+                nat("Invoke", "None", true, "menuName", "String", "target", "String"),
                 nat("InvokeBool", "None", true, "menuName", "String", "target", "String", "arg", "Bool"),
                 nat("InvokeInt", "None", true, "menuName", "String", "target", "String", "arg", "Int"),
                 nat("InvokeFloat", "None", true, "menuName", "String", "target", "String", "arg", "Float"),
@@ -1707,6 +1708,7 @@ public final class Se64SksePexGenerator {
                 { "SKSE", "getscriptversionrelease" },
                 { "NiOverride", "getscriptversion" },
                 { "UI", "opencustommenu" },
+                { "UI", "invoke" },
                 { "NetImmerse", "setnodelocalposition" }
         };
         for (String[] item : standaloneUpgrades) {
@@ -1717,7 +1719,8 @@ public final class Se64SksePexGenerator {
             File[] cands = {
                     new File(runDir, "Mods/Scripts/" + cls + ".pex"),
                     new File(runDir, "Mods/scripts/" + cls.toLowerCase(Locale.ROOT) + ".pex"),
-                    new File(runDir, "ModCatalog/" + GENERATED_MOD_ID + "/files/Scripts/" + cls + ".pex")
+                    new File(runDir, "ModCatalog/" + GENERATED_MOD_ID + "/files/Scripts/" + cls + ".pex"),
+                    new File(runDir, "ModStaging/" + GENERATED_MOD_ID + "/files/Scripts/" + cls + ".pex")
             };
             byte[] fresh = null;
             for (File f : cands) {

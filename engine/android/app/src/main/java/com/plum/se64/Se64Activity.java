@@ -67,6 +67,8 @@ public class Se64Activity extends SDLActivity {
     private Se64InGameMenuOverlay inGameMenu; /* unified Skyrim side-drawer menu: Co-op + Voice + Touch + Tools */
     private boolean selectButtonHeld; /* tracks Select/Back gamepad chord for Select+L1 (menu) / Select+R1 (mic) / Select+Start (native Co-op) */
     private boolean l3ButtonHeld; /* tracks L3 for L3+R3 native Skyrim Co-op MessageBoxMenu chord */
+    private int extraButtonCKeyCode; /* mapped Android KeyEvent.KEYCODE_* for handheld M1 (KEYCODE_BUTTON_C), 0=off */
+    private int extraButtonZKeyCode; /* mapped Android KeyEvent.KEYCODE_* for handheld M2 (KEYCODE_BUTTON_Z), 0=off */
     private Se64SkseUiShmBridge ctxShmBridge; /* lock-free live game-context telemetry for adaptive touch */
     private Se64PerfCtlBridge perfCtlBridge;  /* nt85: live color grade + ADPF/thermal/VFS telemetry */
     private int timedAutosaveMin;
@@ -586,8 +588,10 @@ public class Se64Activity extends SDLActivity {
     }
 
     private void applyUiConfigToTouch() {
-        if (touchControls == null) return;
         Se64ConfigStore.UiConfig ui = Se64ConfigStore.readUiConfig(runDir);
+        extraButtonCKeyCode = ui.extraButtonC != null ? ui.extraButtonC.androidKeyCode : 0;
+        extraButtonZKeyCode = ui.extraButtonZ != null ? ui.extraButtonZ.androidKeyCode : 0;
+        if (touchControls == null) return;
         touchControls.setOpacityPercent(ui.touchOpacity);
         touchControls.setContextAdaptive(ui.touchContextAdaptive);
         touchControls.setPhysicalGamepadPresent(!findPhysicalGamepadName().isEmpty());
@@ -1070,6 +1074,19 @@ public class Se64Activity extends SDLActivity {
         if (keyCode == KeyEvent.KEYCODE_BUTTON_R1 && action == KeyEvent.ACTION_UP
                 && voiceEngine != null && voiceEngine.isPttHeld()) {
             voiceEngine.setPttHeld(false);
+        }
+
+        /* Extra handheld buttons (e.g. Retroid Pocket Nova M1=BUTTON_C, M2=BUTTON_Z) -> mapped Skyrim keyboard key */
+        if ((keyCode == KeyEvent.KEYCODE_BUTTON_C && extraButtonCKeyCode > 0)
+                || (keyCode == KeyEvent.KEYCODE_BUTTON_Z && extraButtonZKeyCode > 0)) {
+            int mapped = (keyCode == KeyEvent.KEYCODE_BUTTON_C) ? extraButtonCKeyCode : extraButtonZKeyCode;
+            if (action == KeyEvent.ACTION_DOWN && event.getRepeatCount() == 0) {
+                dismissBootProgress();
+                SDLActivity.onNativeKeyDown(mapped);
+            } else if (action == KeyEvent.ACTION_UP) {
+                SDLActivity.onNativeKeyUp(mapped);
+            }
+            return true;
         }
 
         /* When the Side-Drawer is open, route Gamepad navigation (D-Pad / A / B / L1 / R1) to the menu */

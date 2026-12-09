@@ -107,6 +107,13 @@ def patch_driver(src_text: str) -> str:
             'se_xinput_shm_state_bytes(&state,out);se64_skse_note_xinput_bytes64(out);return 1;',
             1,
         )
+    xp_di_anchor = 'if(!context)return se_dinput8_controller_state(child_input,user,out);'
+    if xp_di_anchor in out:
+        out = out.replace(
+            xp_di_anchor,
+            'if(!context){int _dr=se_dinput8_controller_state(child_input,user,out);if(_dr>0&&user==0)se64_skse_note_xinput_bytes64(out);return _dr;}',
+            1,
+        )
 
     return out
 

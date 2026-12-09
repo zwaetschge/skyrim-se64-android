@@ -69,11 +69,25 @@ static inline int se_save_path_is_ini64(const char*p){
  size_t n=se_save_path_profile64(p);if(!n||p[n]!='\\')return 0;
  const char*leaf=p+n+1;return se_save_ascii_equal(leaf,"Skyrim.ini")||se_save_ascii_equal(leaf,"SkyrimPrefs.ini");
 }
+/* Skyrim's built-in Settings -> Controls saves/reads remapped bindings in
+ * ControlMap_Custom.txt relative to the game folder (Z:\SE64\Game\). Route it
+ * cleanly into the writable persistent profile directory. */
+#define SE_SAVE_CONTROLMAP_PROFILE_PATH64 "Z:\\SE64\\Documents\\My Games\\Skyrim Special Edition GOG\\ControlMap_Custom.txt"
+static inline int se_save_path_is_controlmap_game64(const char*p){
+ return se_save_ascii_equal(p,"ControlMap_Custom.txt")
+     || se_save_ascii_equal(p,".\\ControlMap_Custom.txt")
+     || se_save_ascii_equal(p,"Z:\\SE64\\Game\\ControlMap_Custom.txt");
+}
+static inline int se_save_path_is_controlmap_custom64(const char*p){
+ if(se_save_path_is_controlmap_game64(p))return 1;
+ size_t n=se_save_path_profile64(p);if(!n||p[n]!='\\')return 0;
+ return se_save_ascii_equal(p+n+1,"ControlMap_Custom.txt");
+}
 /* Policy decision on one joined, normalized path. 0 when allowed; on denial
  * c->error is SE_TARGET and the caller must not dispatch. */
 static inline int se_save_scope_joined64(SeCpu*c,const char*path,SeSavePathOperation64 op){
  switch(op){
- case SE_SAVE_PATH_WRITE:case SE_SAVE_PATH_MUTATE:return se_save_path_is_saves64(path)||se_save_path_is_ini64(path)?0:(c->error=SE_TARGET);
+ case SE_SAVE_PATH_WRITE:case SE_SAVE_PATH_MUTATE:return se_save_path_is_saves64(path)||se_save_path_is_ini64(path)||se_save_path_is_controlmap_custom64(path)?0:(c->error=SE_TARGET);
  case SE_SAVE_PATH_FIND_ESS:{
   size_t n=se_save_path_profile64(path);if(!n||path[n]!='\\')return c->error=SE_TARGET;
   return se_save_ascii_equal(path+n+1,"Saves\\*.ess")?0:(c->error=SE_TARGET);

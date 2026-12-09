@@ -54,10 +54,22 @@ static inline int se_stream64_return(SeCpu*c,SeStreams64*s,SeCrt*crt,uint32_t wi
  se_store(c,crt->base+CRT_ERRNO,code,4);if(c->error)return c->error; /* failing opens set the guest CRT errno like _dosmaperr */
  se_win_error(c,win32);return c->error?c->error:se_crt_return(c,code);
 }
+/* Resolve guest stream path, redirecting ControlMap_Custom.txt to the writable
+ * Skyrim profile directory so in-game Settings -> Controls persists cleanly. */
+static inline int se_stream64_folder_parent(SeCpu*c,const SeFolders64*folders,uint64_t name,char leaf[260],uint32_t*error){
+ char path[260];*error=0;size_t n=0;
+ for(;n<sizeof(path);++n){uint64_t a=name+n;if(a<name)return c->error=SE_MEMORY,-1;path[n]=(char)se_load(c,a,1);if(c->error)return -1;if(!path[n])break;}
+ if(n==sizeof(path))return c->error=SE_TARGET,-1;
+ for(size_t i=0;i<n;++i)if(path[i]=='/')path[i]='\\';
+ if(se_save_path_is_controlmap_game64(path)){
+  return se_folder_parent_path(c,folders,SE_SAVE_CONTROLMAP_PROFILE_PATH64,leaf,error);
+ }
+ return se_folder_parent_path(c,folders,path,leaf,error);
+}
 /* Open an existing regular file read-only under the mapped roots. Returns 0 with
  * *token, 1 with a Win32 cause (and possibly a stream to close), -1 on c->error. */
 static inline int se_stream64_open_read(SeCpu*c,SeStreams64*s,uint64_t name,uint64_t*token,uint32_t*win32,FILE**leftover,int text){
- char leaf[260];uint32_t error;int parent=se_folder_parent(c,s->folders,name,leaf,&error);if(c->error)return -1;
+ char leaf[260];uint32_t error;int parent=se_stream64_folder_parent(c,s->folders,name,leaf,&error);if(c->error)return -1;
  if(parent<0){*win32=error;return 1;}
  if(pthread_mutex_lock(&s->gate)){close(parent);c->error=SE_TRAP;return -1;}
  if(s->count==SE_STREAM64_MAX||s->sequence==UINT32_MAX){se_capacity_stop64(c,s->sequence==UINT32_MAX?"file_streams_tokens":"file_streams",s->sequence==UINT32_MAX?s->sequence:s->count,s->sequence==UINT32_MAX?UINT32_MAX:SE_STREAM64_MAX,1);pthread_mutex_unlock(&s->gate);close(parent);return -1;}
@@ -72,7 +84,7 @@ static inline int se_stream64_open_read(SeCpu*c,SeStreams64*s,uint64_t name,uint
  * file_streams_ext64.h so the fopen_s save-writer profile shares it):
  * O_CREAT|O_TRUNC (or O_APPEND) under the mapped roots, writer stream token. */
 static inline int se_stream64_open_write(SeCpu*c,SeStreams64*s,uint64_t name,uint64_t*token,uint32_t*win32,FILE**leftover,int text,int append){
- char leaf[260];uint32_t error;int parent=se_folder_parent(c,s->folders,name,leaf,&error);if(c->error)return -1;
+ char leaf[260];uint32_t error;int parent=se_stream64_folder_parent(c,s->folders,name,leaf,&error);if(c->error)return -1;
  if(parent<0){*win32=error;return 1;}
  if(pthread_mutex_lock(&s->gate)){close(parent);c->error=SE_TRAP;return -1;}
  if(s->count==SE_STREAM64_MAX||s->sequence==UINT32_MAX){se_capacity_stop64(c,s->sequence==UINT32_MAX?"file_streams_tokens":"file_streams",s->sequence==UINT32_MAX?s->sequence:s->count,s->sequence==UINT32_MAX?UINT32_MAX:SE_STREAM64_MAX,1);pthread_mutex_unlock(&s->gate);close(parent);return -1;}
@@ -88,7 +100,7 @@ static inline int se_stream64_open_write(SeCpu*c,SeStreams64*s,uint64_t name,uin
  * positioning/flush transitions rather than maintaining a second file image.
  * Reference: Microsoft Learn fopen_s, _wfopen_s (r+ requires an existing file). */
 static inline int se_stream64_open_update(SeCpu*c,SeStreams64*s,uint64_t name,uint64_t*token,uint32_t*win32,FILE**leftover){
- char leaf[260];uint32_t error;int parent=se_folder_parent(c,s->folders,name,leaf,&error);if(c->error)return -1;
+ char leaf[260];uint32_t error;int parent=se_stream64_folder_parent(c,s->folders,name,leaf,&error);if(c->error)return -1;
  if(parent<0){*win32=error;return 1;}
  if(pthread_mutex_lock(&s->gate)){close(parent);c->error=SE_TRAP;return -1;}
  if(s->count==SE_STREAM64_MAX||s->sequence==UINT32_MAX){se_capacity_stop64(c,s->sequence==UINT32_MAX?"file_streams_tokens":"file_streams",s->sequence==UINT32_MAX?s->sequence:s->count,s->sequence==UINT32_MAX?UINT32_MAX:SE_STREAM64_MAX,1);pthread_mutex_unlock(&s->gate);close(parent);return -1;}

@@ -8612,8 +8612,8 @@ static inline int se64_skse_handle_papyrus_dispatch64(Se64SkseRuntime64 *rt, SeC
             }
             /* Check live runDir INI files first, then vanilla Skyrim SE defaults */
             int found = 0;
-            static const char *const kIniFiles[2] = { "se64.prefs.ini", "source-file.bin" };
-            for (int fi = 0; fi < 2 && !found && key[0]; ++fi) {
+            static const char *const kIniFiles[3] = { "se64.custom.ini", "se64.prefs.ini", "source-file.bin" };
+            for (int fi = 0; fi < 3 && !found && key[0]; ++fi) {
                 char path[1024];
                 snprintf(path, sizeof(path), "%.900s/%s", st->run_dir, kIniFiles[fi]);
                 char *raw = se64_skse_read_entire_file64(path, 128u * 1024u, NULL);

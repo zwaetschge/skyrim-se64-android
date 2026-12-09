@@ -34,4 +34,14 @@
     <string name="se64_export_log_ok">Exported GitHub log bundle (%1$d KB, %2$d stopdump(s)).</string>
     <string name="se64_export_log_err">Log export failed: %1$s</string>
     <string name="se64_export_log_empty">No driver log or stopdump found yet — start Skyrim once first.</string>
+
+    <!-- Field of View (FOV) & Extra Handheld Buttons (EN default) -->
+    <string name="se64_fov_section">Field of View (FOV · World / 1st Person)</string>
+    <string name="se64_fov_auto">Auto</string>
+    <string name="se64_fov_hint_auto">Auto (%1$s): %2$.1f° / %3$.1f° (manual edits in se64.custom.ini preserved)</string>
+    <string name="se64_fov_hint_preset">Fixed: %1$.0f° World / %2$.0f° 1st Person (se64.custom.ini)</string>
+    <string name="se64_extra_btn_section">Extra Handheld Buttons (M1 / M2)</string>
+    <string name="se64_extra_btn_m1">M1 (BUTTON_C)</string>
+    <string name="se64_extra_btn_m2">M2 (BUTTON_Z)</string>
+    <string name="se64_extra_btn_hint">Maps Retroid/handheld back paddles to Skyrim keyboard keys.</string>
 </resources>

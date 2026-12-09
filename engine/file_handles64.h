@@ -181,6 +181,8 @@ static inline int se_create_file_a_import(SeCpu*c,SeFile64*s){
   }
   memmove(name+k+1,name,n+1);memcpy(name,cwd,k);name[k]='\\';
  }
+ {char norm[260];size_t nn=strnlen(name,sizeof(norm)-1);for(size_t i=0;i<nn;++i)norm[i]=name[i]=='/'?'\\':name[i];norm[nn]=0;
+  if(se_save_path_is_controlmap_game64(norm)){memcpy(name,SE_SAVE_CONTROLMAP_PROFILE_PATH64,sizeof(SE_SAVE_CONTROLMAP_PROFILE_PATH64));}}
  /* Save-path policy: paths inside the declared Skyrim profile must be inside the writable (writer) or readable (reader) scope. */
  if(se_save_scope_route64(c,name,writer?SE_SAVE_PATH_WRITE:SE_SAVE_PATH_READ))return c->error;
  return se_file64_open_joined(c,s,name,security,template_file,access,share,disposition,flags);

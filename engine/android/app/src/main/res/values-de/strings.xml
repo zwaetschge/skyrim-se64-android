@@ -34,4 +34,14 @@
     <string name="se64_export_log_ok">GitHub-Log-Paket exportiert (%1$d KB, %2$d Stopdump(s)).</string>
     <string name="se64_export_log_err">Log-Export fehlgeschlagen: %1$s</string>
     <string name="se64_export_log_empty">Noch kein Driver-Log oder Stopdump vorhanden — starte Skyrim zuerst einmal.</string>
+
+    <!-- Sichtfeld (FOV) & Extra-Handheld-Tasten (DE) -->
+    <string name="se64_fov_section">Sichtfeld (FOV · Welt / Ego)</string>
+    <string name="se64_fov_auto">Auto</string>
+    <string name="se64_fov_hint_auto">Auto (%1$s): %2$.1f° / %3$.1f° (manuelle Werte in se64.custom.ini bleiben erhalten)</string>
+    <string name="se64_fov_hint_preset">Fest: %1$.0f° Welt / %2$.0f° Ego (se64.custom.ini)</string>
+    <string name="se64_extra_btn_section">Extra-Handheld-Tasten (M1 / M2)</string>
+    <string name="se64_extra_btn_m1">M1 (BUTTON_C)</string>
+    <string name="se64_extra_btn_m2">M2 (BUTTON_Z)</string>
+    <string name="se64_extra_btn_hint">Belegt Retroid-/Handheld-Rückseitentasten mit Skyrim-Tastaturtasten.</string>
 </resources>

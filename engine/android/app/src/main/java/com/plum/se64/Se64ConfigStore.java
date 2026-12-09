@@ -152,6 +152,83 @@ public final class Se64ConfigStore {
         }
     }
 
+    public enum FovPreset {
+        AUTO("auto", "Auto", "Auto", 0.0, 0.0),
+        FOV_62_71("62_71", "62/71", "62/71", 62.0, 71.0),
+        FOV_75_80("75_80", "75/80", "75/80", 75.0, 80.0),
+        FOV_85_90("85_90", "85/90", "85/90", 85.0, 90.0),
+        FOV_95("95_95", "95\u00B0", "95\u00B0", 95.0, 95.0);
+
+        public final String id;
+        public final String label;
+        public final String labelEn;
+        public final double worldFov;
+        public final double firstPersonFov;
+
+        FovPreset(String id, String label, String labelEn, double worldFov, double firstPersonFov) {
+            this.id = id;
+            this.label = label;
+            this.labelEn = labelEn;
+            this.worldFov = worldFov;
+            this.firstPersonFov = firstPersonFov;
+        }
+
+        public String label(boolean de) { return de ? label : labelEn; }
+
+        public static FovPreset fromId(String id) {
+            if (id != null) {
+                String k = id.trim().toLowerCase(Locale.ROOT);
+                for (FovPreset p : values()) {
+                    if (p.id.equals(k)) return p;
+                }
+            }
+            return AUTO;
+        }
+    }
+
+    /** Optional remapping targets for extra handheld buttons (e.g. Retroid M1=BUTTON_C, M2=BUTTON_Z). */
+    public enum ExtraButtonAction {
+        OFF("off", "Aus", "Off", 0),
+        QUICKSAVE("f5", "F5 Quicksave", "F5 Quick Save", 135),
+        QUICKLOAD("f9", "F9 Quickload", "F9 Quick Load", 139),
+        FAVORITES("q", "Q Favoriten", "Q Favorites", 45),
+        WAIT("t", "T Warten", "T Wait", 48),
+        SHOUT("z", "Z Schrei", "Z Shout", 54),
+        SPRINT("lalt", "L-Alt Sprint / Dodge", "L-Alt Sprint / Dodge", 57),
+        LSHIFT("lshift", "L-Shift (Mod-Taste)", "L-Shift (Mod Key)", 59),
+        POV("f", "F Kamera", "F Toggle POV", 34),
+        AUTORUN("c", "C Auto-Lauf", "C Auto-Run", 31),
+        KEY_1("1", "Taste 1 (Favorit 1)", "Key 1 (Hotkey 1)", 8),
+        KEY_2("2", "Taste 2 (Favorit 2)", "Key 2 (Hotkey 2)", 9),
+        KEY_3("3", "Taste 3 (Favorit 3)", "Key 3 (Hotkey 3)", 10),
+        KEY_4("4", "Taste 4 (Favorit 4)", "Key 4 (Hotkey 4)", 11);
+
+        public final String id;
+        public final String label;
+        public final String labelEn;
+        /** Android KeyEvent.KEYCODE_* value injected into SDLActivity.onNativeKeyDown/Up (0 = disabled). */
+        public final int androidKeyCode;
+
+        ExtraButtonAction(String id, String label, String labelEn, int androidKeyCode) {
+            this.id = id;
+            this.label = label;
+            this.labelEn = labelEn;
+            this.androidKeyCode = androidKeyCode;
+        }
+
+        public String label(boolean de) { return de ? label : labelEn; }
+
+        public static ExtraButtonAction fromId(String id) {
+            if (id != null) {
+                String k = id.trim().toLowerCase(Locale.ROOT);
+                for (ExtraButtonAction a : values()) {
+                    if (a.id.equals(k)) return a;
+                }
+            }
+            return OFF;
+        }
+    }
+
     public enum ResolutionPreset {
         RES_720P(1280, 720, "1280x720 (HD, max. Performance)"),
         RES_810P(1440, 810, "1440x810 (75% + FSR 1.0)"),
@@ -197,6 +274,7 @@ public final class Se64ConfigStore {
     public static final class GraphicsConfig {
         public QualityPreset quality = QualityPreset.HIGH_COOL;
         public AspectRatio aspectRatio = AspectRatio.ASPECT_16_9;
+        public FovPreset fovPreset = FovPreset.AUTO;
         public ResolutionPreset resolution = ResolutionPreset.RES_1080P;
         /** Fine-grained render scale percent: 50..100 in 5% steps (default 100 = native for chosen aspect ratio). */
         public int renderScalePct = 100;
@@ -218,6 +296,10 @@ public final class Se64ConfigStore {
 
         public AspectRatio effectiveAspectRatio() {
             return aspectRatio != null ? aspectRatio : AspectRatio.ASPECT_16_9;
+        }
+
+        public FovPreset effectiveFovPreset() {
+            return fovPreset != null ? fovPreset : FovPreset.AUTO;
         }
 
         public int effectiveScalePct() {
@@ -423,6 +505,9 @@ public final class Se64ConfigStore {
         public int voiceMasterVolume = 100; /* 0..150 percent */
         /** Timed in-world Quicksave interval in minutes (0=Off, 3, 5, 10, 15). */
         public int timedAutosaveMin = 0;
+        /** Extra handheld button remaps (M1 = KEYCODE_BUTTON_C, M2 = KEYCODE_BUTTON_Z). */
+        public ExtraButtonAction extraButtonC = ExtraButtonAction.OFF;
+        public ExtraButtonAction extraButtonZ = ExtraButtonAction.OFF;
     }
 
     public static final String UI_CONFIG_FILE = "se64.ui.conf";
@@ -471,6 +556,12 @@ public final class Se64ConfigStore {
                 if (v == 0 || v == 3 || v == 5 || v == 10 || v == 15) cfg.timedAutosaveMin = v;
             } catch (NumberFormatException ignore) {}
         }
+        if (m.containsKey("extra_btn_c")) {
+            cfg.extraButtonC = ExtraButtonAction.fromId(m.get("extra_btn_c"));
+        }
+        if (m.containsKey("extra_btn_z")) {
+            cfg.extraButtonZ = ExtraButtonAction.fromId(m.get("extra_btn_z"));
+        }
         return cfg;
     }
 
@@ -489,6 +580,8 @@ public final class Se64ConfigStore {
         int vol = cfg != null ? Math.max(0, Math.min(150, cfg.voiceMasterVolume)) : 100;
         int autosave = (cfg != null && (cfg.timedAutosaveMin == 3 || cfg.timedAutosaveMin == 5
                 || cfg.timedAutosaveMin == 10 || cfg.timedAutosaveMin == 15)) ? cfg.timedAutosaveMin : 0;
+        ExtraButtonAction btnC = (cfg != null && cfg.extraButtonC != null) ? cfg.extraButtonC : ExtraButtonAction.OFF;
+        ExtraButtonAction btnZ = (cfg != null && cfg.extraButtonZ != null) ? cfg.extraButtonZ : ExtraButtonAction.OFF;
         String txt = "touch_mode=" + mode.id + "\n"
                 + "touch_opacity=" + op + "\n"
                 + "touch_adaptive=" + (adaptive ? "1" : "0") + "\n"
@@ -497,7 +590,9 @@ public final class Se64ConfigStore {
                 + "voice_mode=" + vmode.id + "\n"
                 + "voice_vad_threshold=" + vad + "\n"
                 + "voice_master_volume=" + vol + "\n"
-                + "timed_autosave_min=" + autosave + "\n";
+                + "timed_autosave_min=" + autosave + "\n"
+                + "extra_btn_c=" + btnC.id + "\n"
+                + "extra_btn_z=" + btnZ.id + "\n";
         atomicWrite(new File(runDir, UI_CONFIG_FILE), txt.getBytes(StandardCharsets.US_ASCII));
     }
 
@@ -742,6 +837,7 @@ public final class Se64ConfigStore {
             } catch (NumberFormatException ignore) {}
         }
         cfg.aspectRatio = AspectRatio.fromSize(prefsW, prefsH);
+        cfg.fovPreset = FovPreset.fromId(env.get("SE64_FOV_PRESET"));
         cfg.resolution = ResolutionPreset.fromSize(prefsW, prefsH);
         cfg.renderScalePct = scalePctFromWidth(cfg.aspectRatio, prefsW);
 
@@ -895,71 +991,96 @@ public final class Se64ConfigStore {
         return Math.round(Math.toDegrees(rad) * 10.0) / 10.0;
     }
 
+    public static final String CUSTOM_INI_FILE = "se64.custom.ini";
+
     /**
-     * Synchronizes aspect-aware FOV ({@code fDefaultWorldFOV}, {@code fDefault1stPersonFOV},
-     * {@code fDefaultFOV}) in {@code Skyrim.INI} when a 4:3 or 16:10 render aspect ratio is active,
-     * and cleanly restores 16:9 defaults if switching back from an auto-applied FOV.
+     * Synchronizes aspect-aware or user-selected FOV ({@code fDefaultWorldFOV},
+     * {@code fDefault1stPersonFOV}, {@code fDefaultFOV}) into {@code run/se64.custom.ini},
+     * which the native INI layer overlays onto {@code Skyrim.INI} and {@code SkyrimCustom.ini}
+     * without being overwritten by Skyrim's 1859-byte {@code CopyFileA("source-file.bin", "Skyrim.INI")}.
+     *
+     * <p>In {@link FovPreset#AUTO} mode, manual user edits to {@code run/se64.custom.ini}
+     * are preserved across ALL aspect ratios (4:3, 16:10, and 16:9).
      */
     public static void syncAspectFovIni(File runDir, File profileDir, GraphicsConfig cfg) throws IOException {
         if (runDir == null || cfg == null) return;
         AspectRatio ar = cfg.effectiveAspectRatio();
+        FovPreset preset = cfg.effectiveFovPreset();
+        File customIni = new File(runDir, CUSTOM_INI_FILE);
         File marker = new File(runDir, "se64.autofov");
         String prevMarker = readAsciiIfExists(marker, 256);
         boolean hadAutoFov = prevMarker != null && !prevMarker.trim().isEmpty();
-        if (ar == AspectRatio.ASPECT_16_9 && !hadAutoFov) {
-            return;
-        }
-        double worldFov = computeAspectFov(ar, DEFAULT_WORLD_FOV_16_9);
-        double fpFov = computeAspectFov(ar, DEFAULT_FIRST_PERSON_FOV_16_9);
-        String worldStr = String.format(Locale.US, "%.4f", worldFov);
-        String fpStr = String.format(Locale.US, "%.4f", fpFov);
         String prevWorld = null;
         if (hadAutoFov) {
             String[] parts = prevMarker.trim().split("\\|");
             if (parts.length >= 2) prevWorld = parts[1].trim();
         }
-        java.util.List<File> candidates = new java.util.ArrayList<>();
-        String[] rels = new String[] {
-                "Documents/My Games/Skyrim Special Edition GOG/Skyrim.INI",
-                "Documents/My Games/Skyrim Special Edition/Skyrim.INI"
-        };
-        if (profileDir != null) {
-            for (String r : rels) candidates.add(new File(profileDir, r));
-        }
-        for (String r : rels) candidates.add(new File(runDir, r));
-        boolean patchedAny = false;
-        for (File iniFile : candidates) {
-            if (!iniFile.isFile()) continue;
-            String existing = readAsciiIfExists(iniFile, 131072);
-            if (existing == null || existing.trim().isEmpty()) continue;
-            String curWorld = readIniValue(existing, "Display", "fDefaultWorldFOV");
-            if (ar == AspectRatio.ASPECT_16_9 && curWorld != null && prevWorld != null
-                    && !curWorld.equals(prevWorld)) {
-                /* User manually customized FOV in Skyrim.INI — respect their override. */
-                continue;
+
+        String existingCustom = readAsciiIfExists(customIni, 131072);
+        String curWorld = existingCustom != null ? readIniValue(existingCustom, "Display", "fDefaultWorldFOV") : null;
+
+        if (preset == FovPreset.AUTO) {
+            /* Respect manual user overrides in se64.custom.ini across ALL aspect ratios (4:3, 16:10, 16:9). */
+            if (curWorld != null && (!hadAutoFov || (prevWorld != null && !curWorld.equals(prevWorld)))) {
+                return;
             }
-            if (worldStr.equals(curWorld)
-                    && fpStr.equals(readIniValue(existing, "Display", "fDefault1stPersonFOV"))
-                    && worldStr.equals(readIniValue(existing, "General", "fDefaultFOV"))) {
-                patchedAny = true;
-                continue;
+            if (ar == AspectRatio.ASPECT_16_9) {
+                if (hadAutoFov) {
+                    if (existingCustom != null && isAutoFovOnlyCustomIni(existingCustom)) {
+                        customIni.delete();
+                    } else if (existingCustom != null) {
+                        Map<String, String> patches = new LinkedHashMap<>();
+                        patches.put("Display:fDefaultWorldFOV", String.format(Locale.US, "%.4f", DEFAULT_WORLD_FOV_16_9));
+                        patches.put("Display:fDefault1stPersonFOV", String.format(Locale.US, "%.4f", DEFAULT_FIRST_PERSON_FOV_16_9));
+                        patches.put("General:fDefaultFOV", String.format(Locale.US, "%.4f", DEFAULT_WORLD_FOV_16_9));
+                        byte[] bytes = patchIniSections(existingCustom, patches).getBytes(StandardCharsets.US_ASCII);
+                        assertStrictAsciiCrlf(bytes, CUSTOM_INI_FILE);
+                        atomicWrite(customIni, bytes);
+                    }
+                    if (marker.exists()) marker.delete();
+                }
+                return;
             }
-            Map<String, String> patches = new LinkedHashMap<>();
-            patches.put("Display:fDefaultWorldFOV", worldStr);
-            patches.put("Display:fDefault1stPersonFOV", fpStr);
-            patches.put("General:fDefaultFOV", worldStr);
-            String updated = patchIniSections(existing, patches);
-            byte[] bytes = updated.getBytes(StandardCharsets.US_ASCII);
-            assertStrictAsciiCrlf(bytes, iniFile.getName());
-            atomicWrite(iniFile, bytes);
-            patchedAny = true;
         }
-        if (ar == AspectRatio.ASPECT_16_9) {
-            if (marker.exists()) marker.delete();
-        } else if (patchedAny || !hadAutoFov) {
-            String rec = ar.id + "|" + worldStr + "|" + fpStr + "\n";
-            atomicWrite(marker, rec.getBytes(StandardCharsets.US_ASCII));
+
+        double worldFov = preset == FovPreset.AUTO
+                ? computeAspectFov(ar, DEFAULT_WORLD_FOV_16_9)
+                : preset.worldFov;
+        double fpFov = preset == FovPreset.AUTO
+                ? computeAspectFov(ar, DEFAULT_FIRST_PERSON_FOV_16_9)
+                : preset.firstPersonFov;
+        String worldStr = String.format(Locale.US, "%.4f", worldFov);
+        String fpStr = String.format(Locale.US, "%.4f", fpFov);
+
+        String base = (existingCustom != null && !existingCustom.trim().isEmpty())
+                ? existingCustom
+                : "[Display]\r\n[General]\r\n";
+        Map<String, String> patches = new LinkedHashMap<>();
+        patches.put("Display:fDefaultWorldFOV", worldStr);
+        patches.put("Display:fDefault1stPersonFOV", fpStr);
+        patches.put("General:fDefaultFOV", worldStr);
+        String updated = patchIniSections(base, patches);
+        byte[] bytes = updated.getBytes(StandardCharsets.US_ASCII);
+        assertStrictAsciiCrlf(bytes, CUSTOM_INI_FILE);
+        atomicWrite(customIni, bytes);
+
+        String rec = (preset == FovPreset.AUTO ? ar.id : ("preset:" + preset.id)) + "|" + worldStr + "|" + fpStr + "\n";
+        atomicWrite(marker, rec.getBytes(StandardCharsets.US_ASCII));
+    }
+
+    private static boolean isAutoFovOnlyCustomIni(String txt) {
+        if (txt == null) return true;
+        for (String raw : txt.split("\\r?\\n")) {
+            String t = raw.trim();
+            if (t.isEmpty() || t.startsWith(";") || t.startsWith("[")) continue;
+            int eq = t.indexOf('=');
+            if (eq <= 0) return false;
+            String k = t.substring(0, eq).trim().toLowerCase(Locale.ROOT);
+            if (!k.equals("fdefaultworldfov") && !k.equals("fdefault1stpersonfov") && !k.equals("fdefaultfov")) {
+                return false;
+            }
         }
+        return true;
     }
 
     public static boolean syncAnniversaryPrefs(File runDir, File profileDir) throws IOException {
@@ -1310,6 +1431,8 @@ public final class Se64ConfigStore {
         }
 
         managed.put("SE64_COLOR_GRADE", Integer.toString(Math.max(0, Math.min(3, cfg.colorGrade))));
+        FovPreset fp = cfg.effectiveFovPreset();
+        managed.put("SE64_FOV_PRESET", fp == FovPreset.AUTO ? null : fp.id);
         managed.put("SE64_THERMAL_STEPDOWN", cfg.thermalStepdown ? "1" : "0");
         managed.put("SE64_PERF_ADPF", cfg.perfBoost ? "1" : "0");
         managed.put("SE64_PERF_AFFINITY", cfg.perfBoost ? "1" : "0");
