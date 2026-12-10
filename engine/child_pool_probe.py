@@ -2839,7 +2839,7 @@ static int child_sleep_gate(SeCpu*c,uint64_t thunk,unsigned api){
     source = replace_once(source, 'static int child_file_attributes(SeCpu*c){',
                           'static int child_file_attributes(SeCpu*c){\n'
                           ' if(child_dispatch_armed){SeCpu probe=*c;char path[260];\n'
-                          '  if(se_save_path_read64(&probe,se_winarg(&probe,0),platform_attributes.guest_cwd,path)&&se_save_path_profile64(path)){\n'
+                          '  if(se_save_path_read64(&probe,se_winarg(&probe,0),platform_attributes.guest_cwd,path)&&(se_save_path_profile64(path)||se_save_path_is_controlmap_game64(path))){\n'
                           '   SeFolders64 folders={folder_mappings,2,SE_FOLDER_ASCII_CASEFOLD};SeFileAttributes64 state={&folders,platform_attributes.guest_cwd};return se_file_attributes_ex_a_import(c,&state);}}')
     # Save tokens must use their registry even when the optional mmap fast-read
     # profile is disabled. The ordinary Game-reader capture path is unchanged.

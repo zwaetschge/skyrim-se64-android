@@ -81,7 +81,7 @@ static inline int se_file64_index(SeFile64*s,uint64_t token){for(unsigned i=0;i<
 static inline int se_file64_save_name(const char*name){
  char normalized[260];size_t n=strnlen(name,260);if(n==260)return 0;
  for(size_t i=0;i<=n;++i)normalized[i]=name[i]=='/'?'\\':name[i];
- return se_save_path_is_saves64(normalized);
+ return se_save_path_is_saves64(normalized)||se_save_path_is_controlmap_custom64(normalized);
 }
 static inline int se_file64_save_open_joined(SeCpu*c,SeFile64*s,const char*name,uint64_t security,uint64_t template_file,
                                             uint32_t access,uint32_t share,uint32_t disposition,uint32_t flags){
@@ -182,7 +182,7 @@ static inline int se_create_file_a_import(SeCpu*c,SeFile64*s){
   memmove(name+k+1,name,n+1);memcpy(name,cwd,k);name[k]='\\';
  }
  {char norm[260];size_t nn=strnlen(name,sizeof(norm)-1);for(size_t i=0;i<nn;++i)norm[i]=name[i]=='/'?'\\':name[i];norm[nn]=0;
-  if(se_save_path_is_controlmap_game64(norm)){memcpy(name,SE_SAVE_CONTROLMAP_PROFILE_PATH64,sizeof(SE_SAVE_CONTROLMAP_PROFILE_PATH64));}}
+  if(se_save_path_is_controlmap_game64(norm)&&se_folders_has_documents64(s->folders)){memcpy(name,SE_SAVE_CONTROLMAP_PROFILE_PATH64,sizeof(SE_SAVE_CONTROLMAP_PROFILE_PATH64));}}
  /* Save-path policy: paths inside the declared Skyrim profile must be inside the writable (writer) or readable (reader) scope. */
  if(se_save_scope_route64(c,name,writer?SE_SAVE_PATH_WRITE:SE_SAVE_PATH_READ))return c->error;
  return se_file64_open_joined(c,s,name,security,template_file,access,share,disposition,flags);

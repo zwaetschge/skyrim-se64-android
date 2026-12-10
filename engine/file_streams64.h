@@ -61,7 +61,7 @@ static inline int se_stream64_folder_parent(SeCpu*c,const SeFolders64*folders,ui
  for(;n<sizeof(path);++n){uint64_t a=name+n;if(a<name)return c->error=SE_MEMORY,-1;path[n]=(char)se_load(c,a,1);if(c->error)return -1;if(!path[n])break;}
  if(n==sizeof(path))return c->error=SE_TARGET,-1;
  for(size_t i=0;i<n;++i)if(path[i]=='/')path[i]='\\';
- if(se_save_path_is_controlmap_game64(path)){
+ if(se_save_path_is_controlmap_game64(path)&&se_folders_has_documents64(folders)){
   return se_folder_parent_path(c,folders,SE_SAVE_CONTROLMAP_PROFILE_PATH64,leaf,error);
  }
  return se_folder_parent_path(c,folders,path,leaf,error);

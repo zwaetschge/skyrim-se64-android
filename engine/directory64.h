@@ -21,6 +21,11 @@ static inline int se_folder_ascii_equal(const char*a,const char*b){
 static inline int se_folder_ascii_n_equal(const char*a,const char*b,size_t count){
  for(size_t i=0;i<count;++i){unsigned x=(unsigned char)a[i],y=(unsigned char)b[i];if(x>='A'&&x<='Z')x+=32;if(y>='A'&&y<='Z')y+=32;if(x!=y)return 0;}return 1;
 }
+static inline int se_folders_has_documents64(const SeFolders64*state){
+ if(!state||!state->folders||state->count>8)return 0;
+ for(size_t i=0;i<state->count;++i){const char*gp=state->folders[i].guest_path;if(gp&&se_folder_ascii_equal(gp,"Z:\\SE64\\Documents"))return 1;}
+ return 0;
+}
 static inline int se_folder_component(SeCpu*c,const SeFolders64*state,int parent,const char*name,char actual[260],uint32_t*error){
  size_t length=strnlen(name,260);if(length==260)return c->error=SE_TARGET,0;
  memcpy(actual,name,length+1);if(!(state->flags&SE_FOLDER_ASCII_CASEFOLD))return 1;

@@ -34,7 +34,7 @@ static inline int se_file_attributes_stat(SeCpu*c,const SeFileAttributes64*state
  }
  /* Redirect ControlMap_Custom.txt probes to the writable profile path so _access / GetFileAttributesA match fopen_s. */
  {char norm[260];size_t pn=strnlen(path,sizeof(norm)-1);for(size_t i=0;i<pn;++i)norm[i]=path[i]=='/'?'\\':path[i];norm[pn]=0;
-  if(se_save_path_is_controlmap_game64(norm)){memcpy(path,SE_SAVE_CONTROLMAP_PROFILE_PATH64,sizeof(SE_SAVE_CONTROLMAP_PROFILE_PATH64));}}
+  if(se_save_path_is_controlmap_game64(norm)&&se_folders_has_documents64(state->folders)){memcpy(path,SE_SAVE_CONTROLMAP_PROFILE_PATH64,sizeof(SE_SAVE_CONTROLMAP_PROFILE_PATH64));}}
  /* Save-path read policy: read-only probes inside the declared Skyrim profile must be inside the readable scope. */
  if(se_save_scope_route64(c,path,SE_SAVE_PATH_READ))return c->error=SE_TARGET,-1;
  char leaf[260];uint32_t error;int fd=se_folder_parent_path(c,state->folders,path,leaf,&error);
