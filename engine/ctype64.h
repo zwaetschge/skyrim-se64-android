@@ -22,7 +22,10 @@ static inline int se_ctype_import64(SeCpu*c,unsigned kind){
  if(c->error)return c->error;
  int32_t v=(int32_t)(uint32_t)c->r[1];
  if(kind>SE_CTYPE_TOLOWER)return c->error=SE_TARGET;
- if(kind!=SE_CTYPE_TOLOWER&&(v<-1||v>255))return c->error=SE_TARGET;
+ /* Windows UCRT release _pctype has a 128-entry negative prefix for sign-extended
+  * `char` bytes (-128..-1, e.g. UTF-8/non-ASCII form names via `movsx ecx, byte ptr`),
+  * all classifying as 0 in the "C" locale. */
+ if(kind!=SE_CTYPE_TOLOWER&&(v<-128||v>255))return c->error=SE_TARGET;
  static const uint32_t masks[]={0x8,0x4,0x103,0x107,0x1,0x80};
  uint64_t ret=se_load(c,c->r[4],8);if(c->error)return c->error;
  uint32_t result=kind==SE_CTYPE_TOLOWER?(uint32_t)(v>='A'&&v<='Z'?v+('a'-'A'):v):se_ctype_c_table64(v)&masks[kind];

@@ -368,10 +368,11 @@ static inline int se_crt_import(SeCpu *c,SeCrt *p,unsigned service){
         return se_crt_return(c,0);
     }
     case SE_CRT_TOLOWER:{
-        /* The implemented startup state uses the CRT default C locale.
-           Locale changes/_tolower_l remain separate unsupported imports. */
-        int32_t ch=(int32_t)arg;
-        if(ch < -1 || ch > 255)return c->error=SE_TRAP;
+        /* Windows UCRT release tolower in the default "C" locale (__ascii_tolower):
+           maps only 'A'..'Z' and returns all other ints (including sign-extended
+           UTF-8/non-ASCII `char` bytes -128..-1 from Skyrim's `movsx ecx, byte ptr`
+           in console `help` / localized form names) unchanged. */
+        int32_t ch=(int32_t)(uint32_t)arg;
         result=(uint32_t)(ch>='A'&&ch<='Z'?ch+('a'-'A'):ch);break;
     }
     case SE_CRT_MEMCPY:{
