@@ -1,33 +1,25 @@
 # Clean-room Lazy JIT ARM64 Android APK builder (ZERO copyrighted game files, ZERO secrets).
 #
-# Builds the ~68 MiB Lazy JIT APK (`skyrim-se64-android-lazy.apk`) containing ONLY open-source
+# Builds the ~70 MiB Lazy JIT APK (`skyrim-se64-android-lazy.apk`) containing ONLY open-source
 # engine code (Cranelift ARM64 JIT + 41 clean-room Clang -O2 hot kernels + DXVK-Native + SDL2 +
-# SKSE64 runtime + Android Launcher UI). Users still supply their own legally owned GOG Skyrim SE
-# 1.6.1179.0 folder on their Android device at runtime.
+# SKSE64 runtime + Android Launcher UI) as a downloadable CI artifact.
+#
+# IMPORTANT: Official GitHub Releases MUST be signed with the canonical persistent release key
+# (cert SHA-256 65a05d98...) so in-place Android upgrades never fail with "package conflicts with
+# an existing package". Therefore this workflow NEVER pushes to or overwrites GitHub Releases
+# with an ephemeral CI keystore.
 name: Build Lazy JIT APK (Clean-Room)
 
 on:
-  push:
-    tags:
-      - 'v*'
   workflow_dispatch:
     inputs:
       builder_image:
         description: 'Prebuilt clean-room builder image (leave default or "local" to build from Dockerfile)'
         required: false
         default: 'ghcr.io/zwaetschge/skyrim-se64-builder:latest'
-      publish_release:
-        description: 'Also publish/update a GitHub Release tag with the clean-room Lazy APK'
-        type: boolean
-        required: false
-        default: false
-      release_tag:
-        description: 'Release tag name when publish_release=true (e.g. v0.2.0-lazy)'
-        required: false
-        default: 'lazy-latest'
 
 permissions:
-  contents: write
+  contents: read
 
 jobs:
   build-lazy-apk:
@@ -65,22 +57,3 @@ jobs:
             out/SHA256SUMS.txt
             out/apksigner_verify.txt
           retention-days: 30
-
-      - name: Publish Clean-Room Lazy JIT Release
-        if: startsWith(github.ref, 'refs/tags/v') || github.event.inputs.publish_release == 'true'
-        env:
-          GH_TOKEN: ${{ secrets.GITHUB_TOKEN }}
-        run: |
-          if [[ "${{ github.ref }}" == refs/tags/* ]]; then
-            TAG="${{ github.ref_name }}"
-          else
-            TAG="${{ github.event.inputs.release_tag || 'lazy-latest' }}"
-          fi
-          NOTES="Clean-room **Lazy JIT Edition** (~67 MiB, zero copyrighted game files). Install on Android, point the in-app launcher to your legally owned **GOG Skyrim SE 1.6.1179.0** folder + mods, and play — functions compile on-device via Cranelift ARM64 JIT into a persistent cache alongside 41 Clang -O2 NEON hot kernels."
-          if gh release view "$TAG" >/dev/null 2>&1; then
-            gh release upload "$TAG" out/skyrim-se64-android-lazy.apk out/SHA256SUMS.txt --clobber
-          else
-            gh release create "$TAG" out/skyrim-se64-android-lazy.apk out/SHA256SUMS.txt \
-              --title "Skyrim SE64 Android — Lazy JIT ($TAG)" \
-              --notes "$NOTES"
-          fi
