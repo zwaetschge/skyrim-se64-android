@@ -78,6 +78,7 @@ public final class Se64VortexModTabController {
     }
 
     private final Activity activity;
+    private String[] categoryLabels;
     private final File runDir;
     private final float density;
     private final HostCallbacks host;
@@ -98,6 +99,22 @@ public final class Se64VortexModTabController {
     private Se64VortexCatalog.ModCategory categoryFilter = Se64VortexCatalog.ModCategory.ALL;
     private boolean suppressUiEvents;
     private volatile boolean busy;
+    private int catalogRevision;
+
+    private boolean importAvailable() {
+        if (initialLoadDone && !busy) return true;
+        String reason = activity.getString(busy ? R.string.se64_ui_wait : R.string.se64_ui_loading);
+        host.onStatus(reason, COL_WARN);
+        android.widget.Toast.makeText(activity, reason, android.widget.Toast.LENGTH_LONG).show();
+        return false;
+    }
+
+    private boolean beginImport() {
+        if (!importAvailable()) return false;
+        ++catalogRevision;
+        busy = true;
+        return true;
+    }
     private volatile boolean initialLoadDone;
     private Runnable pendingLaunchAfterLoad;
     private final Set<String> activeBatchPlannedPlugins = new LinkedHashSet<>();
@@ -153,16 +170,16 @@ public final class Se64VortexModTabController {
         nexusBtn.setPadding(dp(16), dp(4), dp(16), dp(4));
         nexusBtn.setOnClickListener(v -> openNexusModsDialog());
 
-        Button importBtn = makeButton(tr("+ Import \u25BE", "+ Import \u25BE"), COL_BG_BTN, COL_BORDER_GOLD);
+        Button importBtn = makeButton(activity.getString(R.string.se64_ui_import), COL_BG_BTN, COL_BORDER_GOLD);
         importBtn.setOnClickListener(v -> showImportMenu(v));
 
-        deployBtn = makeButton("Deploy", COL_BG_BTN, COL_BORDER_SLATE);
+        deployBtn = makeButton(activity.getString(R.string.se64_ui_deploy), COL_BG_BTN, COL_BORDER_SLATE);
         deployBtn.setOnClickListener(v -> runDeployAsync(null));
 
-        Button autoSortBtn = makeButton("Auto-Sort", COL_BG_BTN, COL_BORDER_SLATE);
+        Button autoSortBtn = makeButton(activity.getString(R.string.se64_ui_sort), COL_BG_BTN, COL_BORDER_SLATE);
         autoSortBtn.setOnClickListener(v -> runAutoSort());
 
-        Button toolsBtn = makeButton(tr("Werkzeuge \u25BE", "Tools \u25BE"), COL_BG_BTN, COL_BORDER_SLATE);
+        Button toolsBtn = makeButton(activity.getString(R.string.se64_ui_tools), COL_BG_BTN, COL_BORDER_SLATE);
         toolsBtn.setOnClickListener(v -> showToolsMenu(v));
 
         profileSpinner = makeSpinner();
@@ -204,13 +221,13 @@ public final class Se64VortexModTabController {
         frLp.topMargin = dp(6);
 
         String[] subNames = {
-                "Mods",
-                "Plugins",
-                tr("Konflikte", "Conflicts"),
-                tr("Daten (VFS)", "Data (VFS)"),
+                activity.getString(R.string.se64_mods),
+                activity.getString(R.string.se64_ui_plugins),
+                activity.getString(R.string.se64_ui_conflicts),
+                activity.getString(R.string.se64_ui_vfs),
                 "BodySlide Studio",
                 "FNIS",
-                tr("Warnungen", "Warnings")
+                activity.getString(R.string.se64_ui_warnings)
         };
         for (int i = 0; i < subTabBtns.length; i++) {
             final int idx = i;
@@ -225,7 +242,7 @@ public final class Se64VortexModTabController {
         }
 
         searchEdit = new EditText(activity);
-        searchEdit.setHint(tr("Suche...", "Search..."));
+        searchEdit.setHint(activity.getString(R.string.se64_ui_search));
         searchEdit.setHintTextColor(0xFF707C90);
         searchEdit.setTextColor(COL_TEXT_PRIMARY);
         searchEdit.setTextSize(TypedValue.COMPLEX_UNIT_SP, 12f);
@@ -248,9 +265,10 @@ public final class Se64VortexModTabController {
 
         categorySpinner = makeSpinner();
         categorySpinner.setMinimumHeight(dp(36));
+        categoryLabels = activity.getResources().getStringArray(R.array.se64_categories);
         List<String> catLabels = new ArrayList<>();
         for (Se64VortexCatalog.ModCategory c : Se64VortexCatalog.ModCategory.values()) {
-            catLabels.add(c.label(de));
+            catLabels.add(categoryLabels[c.ordinal()]);
         }
         setSpinnerItems(categorySpinner, catLabels);
         categorySpinner.setOnItemSelectedListener(new AdapterView.OnItemSelectedListener() {
@@ -363,19 +381,21 @@ public final class Se64VortexModTabController {
     }
 
     private void showImportMenu(View anchor) {
+        if (!importAvailable()) return;
         String[] opts = {
-                tr("+ Archiv / Datei (.zip, .7z, .rar, .esp, .bsa)", "+ Archive / File (.zip, .7z, .rar, .esp, .bsa)"),
-                tr("+ Entpackter Mod-Ordner", "+ Unpacked Mod Folder"),
-                tr("+ Modpack-Ordner (Batch-Import)", "+ Modpack Folder (Batch Import)")
+                activity.getString(R.string.se64_ui_file),
+                activity.getString(R.string.se64_ui_folder),
+                activity.getString(R.string.se64_ui_batch)
         };
         new AlertDialog.Builder(activity)
-                .setTitle(tr("Mods importieren", "Import Mods"))
+                .setTitle(activity.getString(R.string.se64_ui_menu))
                 .setItems(opts, (d, which) -> {
+                    host.onStatus(activity.getString(R.string.se64_ui_choose), COL_TEXT_GOLD);
                     if (which == 0) host.onPickModFiles();
                     else if (which == 1) host.onPickModFolder();
                     else if (which == 2) host.onPickModpackFolder();
                 })
-                .setNegativeButton(tr("Abbrechen", "Cancel"), null)
+                .setNegativeButton(activity.getString(R.string.se64_cancel), null)
                 .show();
     }
 
@@ -437,7 +457,7 @@ public final class Se64VortexModTabController {
                             "F\u00FCr die automatische Update-Pr\u00FCfung wird dein kostenloser Nexus Personal API-Key ben\u00F6tigt.",
                             "Automatic update checks use your free Nexus Personal API Key."))
                     .setPositiveButton(tr("API-Key eintragen", "Open Nexus Hub"), (d, w) -> openNexusModsDialog())
-                    .setNegativeButton(tr("Abbrechen", "Cancel"), null)
+                    .setNegativeButton(activity.getString(R.string.se64_cancel), null)
                     .show();
             return;
         }
@@ -494,12 +514,16 @@ public final class Se64VortexModTabController {
 
     /** Loads Vortex state, deployment plan, and plugin report off the UI thread for instant startup. */
     public void reloadFromDiskAsync(final Runnable onComplete) {
+        // A picker can return while an earlier disk snapshot is still being computed.
+        if (busy && initialLoadDone) return;
+        final int revision = ++catalogRevision;
         new Thread(() -> {
             final Se64VortexCatalog.VortexState loadedState = Se64VortexCatalog.load(runDir);
             final Se64VortexCatalog.DeploymentPlan loadedPlan = Se64VortexCatalog.computeDeploymentPlan(loadedState);
             final Se64VortexCatalog.PluginStateReport loadedReport = Se64VortexCatalog.buildPluginReport(runDir, loadedState);
             mainHandler.post(() -> {
                 if (activity.isFinishing() || activity.isDestroyed()) return;
+                if (revision != catalogRevision) return;
                 state = loadedState;
                 deployPlan = loadedPlan;
                 pluginReport = loadedReport;
@@ -641,10 +665,8 @@ public final class Se64VortexModTabController {
     /* ==================== Import Entrypoints (ZIP/Files + SAF Folder + FOMOD) ==================== */
 
     public void importSafFiles(final List<Uri> uris) {
-        if (uris == null || uris.isEmpty() || busy) return;
-        busy = true;
-        host.onStatus(tr("Analysiere " + uris.size() + " Mod-Datei(en)...",
-                "Analyzing " + uris.size() + " mod file(s)..."), COL_TEXT_GOLD);
+        if (uris == null || uris.isEmpty() || !beginImport()) return;
+        host.onStatus(activity.getString(R.string.se64_ui_count, uris.size()), COL_TEXT_GOLD);
         new Thread(() -> {
             final File tmpDir = new File(runDir, "ModStaging/.tmp-import-" + System.currentTimeMillis());
             final AtomicBoolean cancel = new AtomicBoolean(false);
@@ -664,16 +686,15 @@ public final class Se64VortexModTabController {
                 deleteDirSafe(tmpDir);
                 mainHandler.post(() -> {
                     busy = false;
-                    host.onStatus(tr("Import fehlgeschlagen: ", "Import failed: ") + e.getMessage(), COL_ERR);
+                    host.onStatus(activity.getString(R.string.se64_ui_failed) + e.getMessage(), COL_ERR);
                 });
             }
         }, "se64-vortex-import").start();
     }
 
     public void importSafFolder(final Uri treeUri) {
-        if (treeUri == null || busy) return;
-        busy = true;
-        host.onStatus(tr("Kopiere Mod-Ordner in Staging...", "Copying mod folder to staging..."), COL_TEXT_GOLD);
+        if (treeUri == null || !beginImport()) return;
+        host.onStatus(activity.getString(R.string.se64_ui_copying), COL_TEXT_GOLD);
         new Thread(() -> {
             final File tmpDir = new File(runDir, "ModStaging/.tmp-folder-" + System.currentTimeMillis());
             final File folderRoot = new File(tmpDir, "payload");
@@ -694,17 +715,15 @@ public final class Se64VortexModTabController {
                 deleteDirSafe(tmpDir);
                 mainHandler.post(() -> {
                     busy = false;
-                    host.onStatus(tr("Ordner-Import fehlgeschlagen: ", "Folder import failed: ") + e.getMessage(), COL_ERR);
+                    host.onStatus(activity.getString(R.string.se64_ui_folder_failed) + e.getMessage(), COL_ERR);
                 });
             }
         }, "se64-vortex-folder").start();
     }
 
     public void importModpackFolder(final Uri treeUri) {
-        if (treeUri == null || busy) return;
-        busy = true;
-        host.onStatus(tr("Analysiere Modpack-Ordner (Header-Pre-Flight)...",
-                "Analyzing modpack folder (header pre-flight)..."), COL_TEXT_GOLD);
+        if (treeUri == null || !beginImport()) return;
+        host.onStatus(activity.getString(R.string.se64_ui_pack), COL_TEXT_GOLD);
         new Thread(() -> {
             try {
                 final List<Se64SafModImporter.SafArchiveRef> refs =
@@ -712,8 +731,7 @@ public final class Se64VortexModTabController {
                 if (refs.isEmpty()) {
                     mainHandler.post(() -> {
                         busy = false;
-                        host.onStatus(tr("Keine .zip/.7z/.rar-Archive im Ordner gefunden.",
-                                "No .zip/.7z/.rar archives found in folder."), COL_WARN);
+                        host.onStatus(activity.getString(R.string.se64_ui_empty), COL_WARN);
                     });
                     return;
                 }
@@ -834,7 +852,7 @@ public final class Se64VortexModTabController {
                 cbs[i].setChecked(r);
             }
         });
-        Button cancelBtn = makeButton(tr("Abbrechen", "Cancel"), COL_BG_BTN, COL_BORDER_SLATE);
+        Button cancelBtn = makeButton(activity.getString(R.string.se64_cancel), COL_BG_BTN, COL_BORDER_SLATE);
         Button goBtn = makeButton(tr("Auswahl importieren", "Import Selected"), COL_BG_GOLD, COL_BORDER_GOLD);
         btns.addView(selRecBtn, wrapLp(0));
         btns.addView(cancelBtn, wrapLp(6));
@@ -971,16 +989,14 @@ public final class Se64VortexModTabController {
                 if (!deployPlan.hasCycle) {
                     busy = false;
                     runDeployAsync(true, () -> {
-                        host.onStatus(tr(
-                                completedCount + " Mod(s) gestaged, Konflikte gel\u00F6st, deployed & LOOT-sortiert.",
-                                completedCount + " mod(s) staged, conflicts resolved, deployed & LOOT-sorted."), COL_OK);
+                        host.onStatus(activity.getString(R.string.se64_ui_sorted, completedCount), COL_OK);
                     });
                     return;
                 }
             }
             busy = false;
             recomputePlansAndRender();
-            host.onStatus(completedCount + tr(" Mod(s) importiert.", " mod(s) imported."), COL_OK);
+            if (completedCount > 0) host.onStatus(activity.getString(R.string.se64_ui_done, completedCount), COL_OK);
             return;
         }
 
@@ -1340,7 +1356,7 @@ public final class Se64VortexModTabController {
         LinearLayout btnBar = new LinearLayout(activity);
         btnBar.setOrientation(LinearLayout.HORIZONTAL);
         btnBar.setGravity(Gravity.END | Gravity.CENTER_VERTICAL);
-        final Button cancelBtn = makeButton(tr("Abbrechen", "Cancel"), COL_BG_BTN, COL_BORDER_SLATE);
+        final Button cancelBtn = makeButton(activity.getString(R.string.se64_cancel), COL_BG_BTN, COL_BORDER_SLATE);
         final Button prevBtn = makeButton(tr("< Zur\u00FCck", "< Back"), COL_BG_BTN, COL_BORDER_SLATE);
         final Button nextBtn = makeButton(tr("Weiter >", "Next >"), COL_BG_GOLD, COL_BORDER_GOLD);
         cancelBtn.setMinimumWidth(dp(72));
@@ -1564,11 +1580,11 @@ public final class Se64VortexModTabController {
             deployBtn.setBackground(focusableBg(COL_BG_ERR, COL_ERR, 6));
             deployBtn.setTextColor(COL_ERR);
         } else if (dirty) {
-            deployBtn.setText("Deploy *");
+            deployBtn.setText(activity.getString(R.string.se64_ui_deploy) + " *");
             deployBtn.setBackground(focusableBg(COL_BG_GOLD, COL_BORDER_GOLD, 6));
             deployBtn.setTextColor(COL_TEXT_GOLD);
         } else {
-            deployBtn.setText("Deployed \u2713");
+            deployBtn.setText(activity.getString(R.string.se64_ui_deployed));
             deployBtn.setBackground(focusableBg(COL_BG_COOP, 0xFF66C98C, 6));
             deployBtn.setTextColor(COL_OK);
         }
@@ -1577,7 +1593,7 @@ public final class Se64VortexModTabController {
         int selIdx = 0;
         for (int i = 0; i < state.profiles.size(); i++) {
             Se64VortexCatalog.ModProfile p = state.profiles.get(i);
-            profLabels.add(tr("Profil: ", "Profile: ") + p.name);
+            profLabels.add(activity.getString(R.string.se64_ui_profile) + p.name);
             if (p.id.equals(state.activeProfileId)) selIdx = i;
         }
         boolean prevSup = suppressUiEvents;
@@ -1593,13 +1609,13 @@ public final class Se64VortexModTabController {
         int conflictCount = deployPlan.conflicts.size();
         int hardWarns = getHardWarningCount();
 
-        subTabBtns[0].setText("Mods (" + totalMods + ")");
-        subTabBtns[1].setText("Plugins (" + pluginReport.enabledCount + "/" + Se64ModManager.MAX_PLUGINS + ")");
-        subTabBtns[2].setText(tr("Konflikte", "Conflicts") + " (" + conflictCount + ")");
-        subTabBtns[3].setText(tr("Daten (VFS)", "Data (VFS)"));
+        subTabBtns[0].setText(activity.getString(R.string.se64_mods) + " (" + totalMods + ")");
+        subTabBtns[1].setText(activity.getString(R.string.se64_ui_plugins) + " (" + pluginReport.enabledCount + "/" + Se64ModManager.MAX_PLUGINS + ")");
+        subTabBtns[2].setText(activity.getString(R.string.se64_ui_conflicts) + " (" + conflictCount + ")");
+        subTabBtns[3].setText(activity.getString(R.string.se64_ui_vfs));
         subTabBtns[4].setText("BodySlide Studio");
         subTabBtns[5].setText("FNIS");
-        subTabBtns[6].setText(tr("Warnungen", "Warnings") + " (" + hardWarns + ")");
+        subTabBtns[6].setText(activity.getString(R.string.se64_ui_warnings) + " (" + hardWarns + ")");
         subTabBtns[6].setTextColor(hardWarns > 0 ? COL_ERR : (activeSubTab == 6 ? COL_TEXT_GOLD : COL_TEXT_PRIMARY));
 
         if (deployPlan.hasCycle) {
@@ -1616,13 +1632,12 @@ public final class Se64VortexModTabController {
         String shortHash = pluginReport.compatHash.length() >= 12
                 ? pluginReport.compatHash.substring(0, 12) : pluginReport.compatHash;
         summaryBannerText.setText(String.format(Locale.US,
-                tr("Mods: %d aktiv / %d gesamt  |  Deployed: %d Dateien  |  Plugins: %d Full + %d ESL (%d/%d)  |  Hash: %s%s",
-                        "Mods: %d active / %d total  |  Deployed: %d files  |  Plugins: %d Full + %d ESL (%d/%d)  |  Hash: %s%s"),
+                activity.getString(R.string.se64_ui_summary),
                 prof.enabledModIds.size(), totalMods, state.manifest.size(),
                 pluginReport.fullSlotCount, pluginReport.lightSlotCount,
                 pluginReport.enabledCount, Se64ModManager.MAX_PLUGINS,
                 shortHash,
-                dirty ? tr("  |  \u25CF Deploy ausstehend", "  |  \u25CF Deploy pending") : ""));
+                dirty ? " · " + activity.getString(R.string.se64_ui_pending) : ""));
         summaryBannerText.setTextColor(dirty ? COL_WARN : COL_TEXT_MUTED);
     }
 
@@ -1728,11 +1743,11 @@ public final class Se64VortexModTabController {
         }
 
         String[] chipLabels = {
-                tr("Alle", "All") + " (" + cntAll + ")",
-                tr("Aktiv", "Active") + " (" + cntActive + ")",
-                tr("Inaktiv", "Inactive") + " (" + cntInactive + ")",
-                tr("\u26A1 Konflikte", "\u26A1 Conflicts") + " (" + cntConflict + ")",
-                "Plugins (" + cntPlugin + ")",
+                activity.getString(R.string.se64_ui_all) + " (" + cntAll + ")",
+                activity.getString(R.string.se64_ui_active) + " (" + cntActive + ")",
+                activity.getString(R.string.se64_ui_inactive) + " (" + cntInactive + ")",
+                activity.getString(R.string.se64_ui_conflict_filter) + " (" + cntConflict + ")",
+                activity.getString(R.string.se64_ui_plugins) + " (" + cntPlugin + ")",
                 "Nexus (" + cntNexus + ")"
         };
         LinearLayout chipRow = new LinearLayout(activity);
@@ -1832,10 +1847,10 @@ public final class Se64VortexModTabController {
 
             TextView meta = new TextView(activity);
             StringBuilder mSb = new StringBuilder();
-            mSb.append(m.category.label(de))
-               .append(" \u00B7 ").append(m.files.size()).append(tr(" Dateien (", " files (")).append(formatBytes(m.totalBytes)).append(")");
+            mSb.append(categoryLabels[m.category.ordinal()])
+               .append(" \u00B7 ").append(m.files.size()).append(activity.getString(R.string.se64_ui_files)).append(formatBytes(m.totalBytes)).append(")");
             if (m.fomodInstalled) mSb.append(" \u00B7 [FOMOD]");
-            if (!m.pluginFiles.isEmpty()) mSb.append(" \u00B7 [").append(m.pluginFiles.size()).append(" Plugin]");
+            if (!m.pluginFiles.isEmpty()) mSb.append(" \u00B7 [").append(m.pluginFiles.size()).append(activity.getString(R.string.se64_ui_plugin));
             else if (m.bsaFiles.isEmpty() && m.hasAssets) mSb.append(" \u00B7 [Replacer]");
             if (!m.bsaFiles.isEmpty()) mSb.append(" \u00B7 [").append(m.bsaFiles.size()).append(" BSA]");
             if (!m.nexusId.isEmpty()) mSb.append(" \u00B7 Nexus #").append(m.nexusId);
@@ -1907,7 +1922,7 @@ public final class Se64VortexModTabController {
                 row.addView(up, wrapLp(4));
                 row.addView(dn, wrapLp(4));
             }
-            Button det = makeButton("Details", COL_BG_BTN, COL_BORDER_SLATE);
+            Button det = makeButton(activity.getString(R.string.se64_ui_details), COL_BG_BTN, COL_BORDER_SLATE);
             det.setTextSize(TypedValue.COMPLEX_UNIT_SP, 11f);
             det.setMinimumHeight(dp(34));
             det.setMinHeight(dp(34));
@@ -2402,7 +2417,7 @@ public final class Se64VortexModTabController {
                         host.onStatus(tr("Purge fehlgeschlagen: ", "Purge failed: ") + e.getMessage(), COL_ERR);
                     }
                 })
-                .setNegativeButton(tr("Abbrechen", "Cancel"), null)
+                .setNegativeButton(activity.getString(R.string.se64_cancel), null)
                 .show();
     }
 
@@ -2586,7 +2601,7 @@ public final class Se64VortexModTabController {
         LinearLayout.LayoutParams qrLp = new LinearLayout.LayoutParams(
                 LinearLayout.LayoutParams.MATCH_PARENT, LinearLayout.LayoutParams.WRAP_CONTENT);
         qrLp.topMargin = dp(6);
-        Button qAll = makeButton(tr("Alle", "All"), COL_BG_BTN, COL_BORDER_SLATE);
+        Button qAll = makeButton(activity.getString(R.string.se64_ui_all), COL_BG_BTN, COL_BORDER_SLATE);
         qAll.setOnClickListener(v -> {
             for (int idx : visibleIndices) selected[idx] = true;
             rebuildVisibleList.run();
@@ -2634,7 +2649,7 @@ public final class Se64VortexModTabController {
         LinearLayout.LayoutParams brLp = new LinearLayout.LayoutParams(
                 LinearLayout.LayoutParams.MATCH_PARENT, LinearLayout.LayoutParams.WRAP_CONTENT);
         brLp.topMargin = dp(8);
-        Button cancelBtn = makeButton(tr("Abbrechen", "Cancel"), COL_BG_BTN, COL_BORDER_SLATE);
+        Button cancelBtn = makeButton(activity.getString(R.string.se64_cancel), COL_BG_BTN, COL_BORDER_SLATE);
         Button buildBtn = makeButton("BodySlide Build", COL_BG_COOP, 0xFF66C98C);
         btnRow.addView(cancelBtn, wrapLp(0));
         btnRow.addView(buildBtn, wrapLp(6));
@@ -2804,7 +2819,7 @@ public final class Se64VortexModTabController {
         LinearLayout.LayoutParams brLp = new LinearLayout.LayoutParams(
                 LinearLayout.LayoutParams.MATCH_PARENT, LinearLayout.LayoutParams.WRAP_CONTENT);
         brLp.topMargin = dp(8);
-        Button cancelBtn = makeButton(tr("Abbrechen", "Cancel"), COL_BG_BTN, COL_BORDER_SLATE);
+        Button cancelBtn = makeButton(activity.getString(R.string.se64_cancel), COL_BG_BTN, COL_BORDER_SLATE);
         Button runBtn = makeButton(tr("FNIS Generieren", "Generate FNIS"), COL_BG_COOP, 0xFF66C98C);
         btnRow.addView(cancelBtn, wrapLp(0));
         btnRow.addView(runBtn, wrapLp(6));
@@ -3027,7 +3042,7 @@ public final class Se64VortexModTabController {
                     recomputePlansAndRender();
                     d.dismiss();
                 })
-                .setNegativeButton(tr("Abbrechen", "Cancel"), null)
+                .setNegativeButton(activity.getString(R.string.se64_cancel), null)
                 .show();
     }
 
@@ -3181,7 +3196,7 @@ public final class Se64VortexModTabController {
                     String s = ed.getText().toString().trim();
                     if (!s.isEmpty()) cb.onName(s);
                 })
-                .setNegativeButton(tr("Abbrechen", "Cancel"), null)
+                .setNegativeButton(activity.getString(R.string.se64_cancel), null)
                 .show();
     }
 
@@ -3203,7 +3218,7 @@ public final class Se64VortexModTabController {
                         host.onStatus(tr("Deinstallieren fehlgeschlagen: ", "Uninstall failed: ") + e.getMessage(), COL_ERR);
                     }
                 })
-                .setNegativeButton(tr("Abbrechen", "Cancel"), null)
+                .setNegativeButton(activity.getString(R.string.se64_cancel), null)
                 .show();
     }
 

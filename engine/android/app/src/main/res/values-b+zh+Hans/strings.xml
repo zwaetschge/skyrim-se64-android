@@ -69,4 +69,83 @@
     <string name="se64_cancelling">正在取消…</string>
     <string name="se64_rescan">重新扫描</string>
     <string name="se64_copy">复制日志（100 行）</string>
+
+    <string name="se64_ui_import">"+ 导入 ▾"</string>
+    <string name="se64_ui_deploy">"部署"</string>
+    <string name="se64_ui_deployed">"已部署 ✓"</string>
+    <string name="se64_ui_sort">"自动排序"</string>
+    <string name="se64_ui_tools">"工具 ▾"</string>
+    <string name="se64_ui_profile">"配置："</string>
+    <string name="se64_ui_plugins">"插件"</string>
+    <string name="se64_ui_conflicts">"冲突"</string>
+    <string name="se64_ui_vfs">"数据 (VFS)"</string>
+    <string name="se64_ui_warnings">"警告"</string>
+    <string name="se64_ui_search">"搜索…"</string>
+    <string name="se64_ui_all">"全部"</string>
+    <string name="se64_ui_active">"已启用"</string>
+    <string name="se64_ui_inactive">"已禁用"</string>
+    <string name="se64_ui_conflict_filter">"⚡ 冲突"</string>
+    <string name="se64_ui_details">"详情"</string>
+    <string name="se64_ui_files">" 个文件 ("</string>
+    <string name="se64_ui_plugin">" 个插件]"</string>
+    <string name="se64_ui_menu">"导入模组"</string>
+    <string name="se64_ui_file">"+ 压缩包或文件 (.zip, .7z, .rar, .esp, .bsa)"</string>
+    <string name="se64_ui_folder">"+ 已解压的模组文件夹"</string>
+    <string name="se64_ui_batch">"+ 整合包文件夹（批量导入）"</string>
+    <string name="se64_ui_wait">"正在处理模组，请稍后重试。"</string>
+    <string name="se64_ui_loading">"正在加载模组列表，请稍后重试。"</string>
+    <string name="se64_ui_failed">"导入失败："</string>
+    <string name="se64_ui_copying">"正在复制模组文件夹…"</string>
+    <string name="se64_ui_folder_failed">"文件夹导入失败："</string>
+    <string name="se64_ui_pack">"正在检查整合包文件夹…"</string>
+    <string name="se64_ui_empty">"文件夹中没有 .zip、.7z 或 .rar 压缩包。"</string>
+    <string name="se64_ui_count">"正在检查 %1$d 个模组文件…"</string>
+    <string name="se64_ui_done">"已导入 %1$d 个模组。"</string>
+    <string name="se64_ui_sorted">"已部署并排序 %1$d 个模组。"</string>
+    <string name="se64_ui_choose">"请选择模组文件或文件夹…"</string>
+    <string name="se64_ui_cancelled">"已取消导入。"</string>
+    <string name="se64_ui_missing">"未获取到所选文件或文件夹。"</string>
+    <string name="se64_ui_picker">"无法打开选择器：%1$s"</string>
+    <string name="se64_ui_summary">"模组：已启用 %1$d / 共 %2$d · %3$d 个文件 · 插件：%4$d 个完整插件 + %5$d 个 ESL (%6$d/%7$d) · 哈希：%8$s%9$s"</string>
+    <string name="se64_ui_pending">"待部署"</string>
+    <string name="se64_ui_frame">"帧率"</string>
+    <string name="se64_ui_language">"语言与配音"</string>
+    <string name="se64_ui_text">"游戏文本语言"</string>
+    <string name="se64_ui_voice">"配音"</string>
+    <string name="se64_ui_match">"配音与文本语言一致"</string>
+    <string name="se64_ui_subs">"字幕与版本"</string>
+    <string name="se64_ui_dialogue">"对话字幕"</string>
+    <string name="se64_ui_general">"常规字幕"</string>
+    <string name="se64_ui_ae">"周年纪念版"</string>
+    <string name="se64_ui_continue">"继续："</string>
+    <string name="se64_ui_native">" 原生"</string>
+    <string name="se64_ui_uncapped">"不限帧"</string>
+    <string name="se64_ui_pad">"手柄 / 触控"</string>
+    <string name="se64_ui_touch">"触控"</string>
+    <string name="se64_ui_save">" 个存档"</string>
+    <string name="se64_ui_saves">" 个存档"</string>
+    <string name="se64_ui_select">"选择"</string>
+    <string name="se64_ui_home">"主页"</string>
+    <string name="se64_ui_tabs">"标签页"</string>
+    <string name="se64_ui_hint">"←/→ 滑动切换标签页 · 自动识别手柄"</string>
+    <string-array name="se64_categories">
+        <item>全部类别</item>
+        <item>补丁与修复</item>
+        <item>画面与纹理</item>
+        <item>玩法</item>
+        <item>任务与世界</item>
+        <item>界面与音频</item>
+        <item>装备与武器</item>
+        <item>动画</item>
+        <item>联机</item>
+        <item>其他</item>
+    </string-array>
+    <string-array name="se64_quality">
+        <item>低</item>
+        <item>中</item>
+        <item>高</item>
+        <item>高</item>
+        <item>极高</item>
+    </string-array>
+    <string name="se64_ui_ae_hint">启用 70 项创意俱乐部内容</string>
 </resources>

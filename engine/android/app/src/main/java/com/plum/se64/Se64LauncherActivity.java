@@ -95,7 +95,7 @@ public class Se64LauncherActivity extends Activity {
     private File profileDir;
     private boolean suppressUiEvents;
     private int activeTab = 0;
-    private boolean uiBuiltGerman;
+    private String uiBuiltLocales;
     private boolean initialLoadComplete;
     private long lastAsyncScanMs;
 
@@ -234,7 +234,7 @@ public class Se64LauncherActivity extends Activity {
     @Override
     protected void onCreate(Bundle savedInstanceState) {
         super.onCreate(savedInstanceState);
-        uiBuiltGerman = isDe();
+        uiBuiltLocales = getResources().getConfiguration().getLocales().toLanguageTags();
         density = getResources().getDisplayMetrics().density;
 
         File filesDir = getFilesDir();
@@ -361,7 +361,7 @@ public class Se64LauncherActivity extends Activity {
     @Override
     protected void onResume() {
         super.onResume();
-        if (isDe() != uiBuiltGerman) {
+        if (!getResources().getConfiguration().getLocales().toLanguageTags().equals(uiBuiltLocales)) {
             recreate();
             return;
         }
@@ -534,7 +534,7 @@ public class Se64LauncherActivity extends Activity {
     @Override
     public void onConfigurationChanged(android.content.res.Configuration newConfig) {
         super.onConfigurationChanged(newConfig);
-        if (isDe() != uiBuiltGerman) {
+        if (!getResources().getConfiguration().getLocales().toLanguageTags().equals(uiBuiltLocales)) {
             recreate();
         } else if (railGlide != null) {
             railGlide.post(railGlide::syncLayoutNow);
@@ -946,7 +946,7 @@ public class Se64LauncherActivity extends Activity {
 
         statGraphics = new Se64SkyrimTheme.StatTile(this, density, getString(R.string.se64_graphics));
         statGraphics.setOnClickListener(v -> selectTab(1, true));
-        statPerformance = new Se64SkyrimTheme.StatTile(this, density, tr("Bildrate", "Frame Rate"));
+        statPerformance = new Se64SkyrimTheme.StatTile(this, density, getString(R.string.se64_ui_frame));
         statPerformance.setOnClickListener(v -> selectTab(1, true));
         statMods = new Se64SkyrimTheme.StatTile(this, density, getString(R.string.se64_mods));
         statMods.setOnClickListener(v -> selectTab(3, true));
@@ -965,10 +965,10 @@ public class Se64LauncherActivity extends Activity {
 
         /* Left Quick Card: Language & Voiceover (stacked full-width spinners -> zero truncation!) */
         LinearLayout langCard = makeCard();
-        langCard.addView(makeSectionTitle(tr("Sprache & Stimmen", "Language & Voice")));
+        langCard.addView(makeSectionTitle(getString(R.string.se64_ui_language)));
         langCard.addView(Se64SkyrimTheme.makeDivider(this, density, false));
 
-        langCard.addView(makeFieldLabel(tr("Textsprache", "Text Language")), topMargin(2));
+        langCard.addView(makeFieldLabel(getString(R.string.se64_ui_text)), topMargin(2));
         textLangSpinner = makeSpinner();
         List<String> langLabels = new ArrayList<>();
         for (Se64ConfigStore.LanguageSpec l : Se64ConfigStore.LanguageSpec.values()) {
@@ -997,7 +997,7 @@ public class Se64LauncherActivity extends Activity {
         });
         langCard.addView(textLangSpinner);
 
-        langCard.addView(makeFieldLabel(tr("Sprachausgabe", "Voiceover")), topMargin(6));
+        langCard.addView(makeFieldLabel(getString(R.string.se64_ui_voice)), topMargin(6));
         voiceSpinner = makeSpinner();
         voiceSpinner.setOnItemSelectedListener(new AdapterView.OnItemSelectedListener() {
             @Override public void onItemSelected(AdapterView<?> p, View v, int pos, long id) {
@@ -1013,7 +1013,7 @@ public class Se64LauncherActivity extends Activity {
         langCard.addView(voiceSpinner);
 
         linkVoiceToggle = new Se64SkyrimTheme.ToggleRow(this, density,
-                tr("Sprachausgabe an Text koppeln", "Match voiceover to text"), null);
+                getString(R.string.se64_ui_match), null);
         linkVoiceToggle.setChecked(true);
         linkVoiceToggle.setOnToggleListener(checked -> {
             linkVoiceToText = checked;
@@ -1036,26 +1036,26 @@ public class Se64LauncherActivity extends Activity {
 
         /* Right Quick Card: Subtitles & Anniversary Edition */
         LinearLayout subCard = makeCard();
-        subCard.addView(makeSectionTitle(tr("Untertitel & Edition", "Subtitles & Edition")));
+        subCard.addView(makeSectionTitle(getString(R.string.se64_ui_subs)));
         subCard.addView(Se64SkyrimTheme.makeDivider(this, density, false));
 
         dlgSubtitlesToggle = new Se64SkyrimTheme.ToggleRow(this, density,
-                tr("Dialog-Untertitel", "Dialogue Subtitles"), null);
+                getString(R.string.se64_ui_dialogue), null);
         dlgSubtitlesToggle.setOnToggleListener(c -> {
             if (!suppressUiEvents) scheduleAutoSave();
         });
         subCard.addView(dlgSubtitlesToggle, topMargin(2));
 
         genSubtitlesToggle = new Se64SkyrimTheme.ToggleRow(this, density,
-                tr("Allgemeine Untertitel", "General Subtitles"), null);
+                getString(R.string.se64_ui_general), null);
         genSubtitlesToggle.setOnToggleListener(c -> {
             if (!suppressUiEvents) scheduleAutoSave();
         });
         subCard.addView(genSubtitlesToggle, topMargin(1));
 
         aeQuickToggle = new Se64SkyrimTheme.ToggleRow(this, density,
-                "Anniversary Edition",
-                tr("70 Creation-Club-Inhalte aktivieren", "Enable 70 Creation Club items"));
+                getString(R.string.se64_ui_ae),
+                getString(R.string.se64_ui_ae_hint));
         aeQuickToggle.setOnToggleListener(c -> {
             if (!suppressUiEvents) onAeToggleRequested(c);
         });
@@ -1638,13 +1638,27 @@ public class Se64LauncherActivity extends Activity {
 
     /* ==================== Tab 3: Vortex Mod Manager ==================== */
 
+    private TextView modFeedback;
+
+    private void modStatus(String msg, int color) {
+        setStatus(msg, color);
+        modFeedback.setTextColor(color);
+        modFeedback.setText(msg);
+        modFeedback.setVisibility(View.VISIBLE);
+    }
+
     private View buildModsPage() {
+        modFeedback = new TextView(this);
+        modFeedback.setVisibility(View.GONE);
+        modFeedback.setMaxLines(2);
+        modFeedback.setEllipsize(TextUtils.TruncateAt.END);
+        modFeedback.setTextSize(TypedValue.COMPLEX_UNIT_SP, 12);
         modTabController = new Se64VortexModTabController(this, runDir, new Se64VortexModTabController.HostCallbacks() {
             @Override public void onModsStateChanged() {
                 if (!suppressUiEvents) refreshDashboardAndBadges();
             }
             @Override public void onStatus(String msg, int color) {
-                setStatus(msg, color);
+                modStatus(msg, color);
             }
             @Override public void onPickModFiles() {
                 launchModPicker();
@@ -1665,7 +1679,11 @@ public class Se64LauncherActivity extends Activity {
                 return getAssets().open("SE64Coop.esp");
             }
         });
-        return modTabController.buildView();
+        LinearLayout page = new LinearLayout(this);
+        page.setOrientation(LinearLayout.VERTICAL);
+        page.addView(modFeedback);
+        page.addView(modTabController.buildView(), new LinearLayout.LayoutParams(-1, 0, 1f));
+        return page;
     }
 
     /* ==================== Tab 4: Game Data & Anniversary Edition ==================== */
@@ -2363,17 +2381,17 @@ public class Se64LauncherActivity extends Activity {
             String resTag = cfg.effectiveScalePct() >= 100
                     ? cfg.renderWidth() + "\u00D7" + cfg.renderHeight()
                             + (ar == Se64ConfigStore.AspectRatio.ASPECT_16_9
-                                    ? tr(" Nativ", " Native")
+                                    ? getString(R.string.se64_ui_native)
                                     : " (" + ar.id + ")")
                     : cfg.renderWxh() + (cfg.fsrEnabled ? " FSR" : "");
-            String fpsTag = cfg.fpsCap > 0 ? cfg.fpsCap + " FPS" : tr("Max FPS", "Uncapped");
+            String fpsTag = cfg.fpsCap > 0 ? cfg.fpsCap + " FPS" : getString(R.string.se64_ui_uncapped);
             StringBuilder sub = new StringBuilder();
             sub.append(resTag).append("  \u00B7  ").append(fpsTag).append(" @ ").append(cfg.displayHz).append(" Hz");
             if (isLazyJitBuild()) {
                 sub.append("  \u00B7  \u26A1 Lazy JIT");
             }
             if (activeModsCount > 0) {
-                sub.append("  \u00B7  ").append(activeModsCount).append(" Mods");
+                sub.append("  \u00B7  ").append(activeModsCount).append(" ").append(getString(R.string.se64_mods));
             }
             sub.append("  \u00B7  ").append(lang.defaultVoice.toUpperCase(Locale.ROOT))
                     .append('/').append(voice.toUpperCase(Locale.ROOT));
@@ -2386,31 +2404,31 @@ public class Se64LauncherActivity extends Activity {
             String[] cgShort = Se64PerfCtlBridge.colorShortLabels(de);
             String arSuffix = ar == Se64ConfigStore.AspectRatio.ASPECT_16_9 ? "" : " " + ar.id;
             String gMain = cfg.effectiveScalePct() >= 100
-                    ? cfg.renderHeight() + "p" + arSuffix + tr(" Nativ", " Native")
+                    ? cfg.renderHeight() + "p" + arSuffix + getString(R.string.se64_ui_native)
                     : cfg.renderHeight() + "p" + arSuffix + (cfg.fsrEnabled ? " FSR" : "");
-            String gSub = cfg.quality.label(de).split("\\(")[0].trim()
+            String gSub = getResources().getStringArray(R.array.se64_quality)[cfg.quality.ordinal()]
                     + (cfg.colorGrade > 0 ? " \u00B7 " + cgShort[cfg.colorGrade] : "");
             statGraphics.bind(gMain, gSub, COL_TEXT_PRIMARY);
         }
         if (statPerformance != null) {
-            String pMain = (cfg.fpsCap > 0 ? cfg.fpsCap + " FPS" : tr("Unbegrenzt", "Uncapped"))
+            String pMain = (cfg.fpsCap > 0 ? cfg.fpsCap + " FPS" : getString(R.string.se64_ui_uncapped))
                     + " \u00B7 " + cfg.displayHz + " Hz";
             String pSub = uCfg.touchMode == Se64ConfigStore.TouchMode.OFF
                     ? tr("Gamepad", "Gamepad")
-                    : (uCfg.touchMode == Se64ConfigStore.TouchMode.AUTO ? "Gamepad / Touch" : "Touch");
+                    : (uCfg.touchMode == Se64ConfigStore.TouchMode.AUTO ? getString(R.string.se64_ui_pad) : getString(R.string.se64_ui_touch));
             statPerformance.bind(pMain, pSub, COL_TEXT_PRIMARY);
         }
         if (statMods != null) {
-            String mMain = activeModsCount + " Mods";
+            String mMain = activeModsCount + " " + getString(R.string.se64_mods);
             String mSub = modsDirty
-                    ? tr("Deploy ausstehend", "Deploy pending")
-                    : activePluginsCount + " Plugins";
+                    ? getString(R.string.se64_ui_pending)
+                    : activePluginsCount + " " + getString(R.string.se64_ui_plugins);
             statMods.bind(mMain, mSub, modsDirty ? COL_WARN : (activeModsCount > 0 ? COL_TEXT_GOLD : COL_TEXT_PRIMARY));
         }
         if (statSaves != null) {
             String sMain = savedGamesCount + (savedGamesCount == 1
-                    ? tr(" Spielstand", " Save")
-                    : tr(" Spielst\u00E4nde", " Saves"));
+                    ? getString(R.string.se64_ui_save)
+                    : getString(R.string.se64_ui_saves));
             String sSub;
             if (isLazyJitBuild() && jitCacheBytes >= 10_000_000L) {
                 long mb = jitCacheBytes / 1_000_000L;
@@ -2429,7 +2447,7 @@ public class Se64LauncherActivity extends Activity {
                     heroSaveThumb.setImageBitmap(latestSave.thumbnail);
                 }
                 if (heroSavePrimary != null) {
-                    heroSavePrimary.setText(tr("Fortsetzen: ", "Continue: ")
+                    heroSavePrimary.setText(getString(R.string.se64_ui_continue)
                             + latestSave.playerName + "  \u00B7  Lv. " + latestSave.level);
                 }
                 if (heroSaveMeta != null) {
@@ -2504,7 +2522,7 @@ public class Se64LauncherActivity extends Activity {
             pick.putExtra(Intent.EXTRA_ALLOW_MULTIPLE, true);
             startActivityForResult(pick, REQUEST_MOD_FILES);
         } catch (Exception e) {
-            setStatus(tr("Dateiauswahl nicht verf\u00FCgbar: ", "File picker unavailable: ") + e.getMessage(), COL_ERR);
+            modStatus(getString(R.string.se64_ui_picker, e.getMessage()), COL_ERR);
         }
     }
 
@@ -2514,7 +2532,9 @@ public class Se64LauncherActivity extends Activity {
             pick.addFlags(Intent.FLAG_GRANT_READ_URI_PERMISSION | Intent.FLAG_GRANT_PERSISTABLE_URI_PERMISSION);
             startActivityForResult(pick, requestCode);
         } catch (Exception e) {
-            setStatus(tr("Ordnerauswahl nicht verf\u00FCgbar: ", "Folder picker unavailable: ") + e.getMessage(), COL_ERR);
+            String message = getString(R.string.se64_ui_picker, e.getMessage());
+            if (requestCode == REQUEST_MOD_FOLDER || requestCode == REQUEST_MODPACK_FOLDER) modStatus(message, COL_ERR);
+            else setStatus(message, COL_ERR);
         }
     }
 
@@ -2865,6 +2885,17 @@ public class Se64LauncherActivity extends Activity {
     @Override
     protected void onActivityResult(int requestCode, int resultCode, Intent data) {
         super.onActivityResult(requestCode, resultCode, data);
+        if (requestCode == REQUEST_MOD_FILES || requestCode == REQUEST_MOD_FOLDER
+                || requestCode == REQUEST_MODPACK_FOLDER) {
+            if (resultCode != Activity.RESULT_OK) {
+                modStatus(getString(R.string.se64_ui_cancelled), COL_TEXT_MUTED);
+                return;
+            }
+            if (data == null || (requestCode != REQUEST_MOD_FILES && data.getData() == null)) {
+                modStatus(getString(R.string.se64_ui_missing), COL_ERR);
+                return;
+            }
+        }
         if (requestCode == REQUEST_VK_DRIVER) {
             if (resultCode != Activity.RESULT_OK || data == null || data.getData() == null) return;
             importVulkanDriverAsync(data.getData());
@@ -2918,10 +2949,11 @@ public class Se64LauncherActivity extends Activity {
                 Uri u = clip.getItemAt(i).getUri();
                 if (u != null) uris.add(u);
             }
-        } else if (data.getData() != null) {
+        }
+        if (uris.isEmpty() && data.getData() != null) {
             uris.add(data.getData());
         }
-        if (uris.isEmpty()) return;
+        if (uris.isEmpty()) { modStatus(getString(R.string.se64_ui_missing), COL_ERR); return; }
         if (modTabController != null) {
             modTabController.importSafFiles(uris);
         }

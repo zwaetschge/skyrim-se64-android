@@ -69,4 +69,83 @@
     <string name="se64_cancelling">Abbruch angefordert...</string>
     <string name="se64_rescan">Prüfen</string>
     <string name="se64_copy">Log kopieren (100 Z.)</string>
+
+    <string name="se64_ui_import">"+ Import ▾"</string>
+    <string name="se64_ui_deploy">"Bereitstellen"</string>
+    <string name="se64_ui_deployed">"Bereitgestellt ✓"</string>
+    <string name="se64_ui_sort">"Auto-Sortierung"</string>
+    <string name="se64_ui_tools">"Werkzeuge ▾"</string>
+    <string name="se64_ui_profile">"Profil: "</string>
+    <string name="se64_ui_plugins">"Plugins"</string>
+    <string name="se64_ui_conflicts">"Konflikte"</string>
+    <string name="se64_ui_vfs">"Daten (VFS)"</string>
+    <string name="se64_ui_warnings">"Warnungen"</string>
+    <string name="se64_ui_search">"Suche..."</string>
+    <string name="se64_ui_all">"Alle"</string>
+    <string name="se64_ui_active">"Aktiv"</string>
+    <string name="se64_ui_inactive">"Inaktiv"</string>
+    <string name="se64_ui_conflict_filter">"⚡ Konflikte"</string>
+    <string name="se64_ui_details">"Details"</string>
+    <string name="se64_ui_files">" Dateien ("</string>
+    <string name="se64_ui_plugin">" Plugin]"</string>
+    <string name="se64_ui_menu">"Mods importieren"</string>
+    <string name="se64_ui_file">"+ Archiv / Datei (.zip, .7z, .rar, .esp, .bsa)"</string>
+    <string name="se64_ui_folder">"+ Entpackter Mod-Ordner"</string>
+    <string name="se64_ui_batch">"+ Modpack-Ordner (Batch-Import)"</string>
+    <string name="se64_ui_wait">"Ein Mod-Vorgang läuft. Bitte danach erneut versuchen."</string>
+    <string name="se64_ui_loading">"Mod-Liste wird geladen. Bitte gleich erneut versuchen."</string>
+    <string name="se64_ui_failed">"Import fehlgeschlagen: "</string>
+    <string name="se64_ui_copying">"Kopiere Mod-Ordner in Staging..."</string>
+    <string name="se64_ui_folder_failed">"Ordner-Import fehlgeschlagen: "</string>
+    <string name="se64_ui_pack">"Analysiere Modpack-Ordner (Header-Pre-Flight)..."</string>
+    <string name="se64_ui_empty">"Keine .zip/.7z/.rar-Archive im Ordner gefunden."</string>
+    <string name="se64_ui_count">"Prüfe %1$d Mod-Datei(en)…"</string>
+    <string name="se64_ui_done">"%1$d Mod(s) importiert."</string>
+    <string name="se64_ui_sorted">"%1$d Mod(s) bereitgestellt und sortiert."</string>
+    <string name="se64_ui_choose">"Mod-Datei oder Ordner auswählen…"</string>
+    <string name="se64_ui_cancelled">"Import abgebrochen."</string>
+    <string name="se64_ui_missing">"Die Auswahl enthält keine Datei und keinen Ordner."</string>
+    <string name="se64_ui_picker">"Auswahl nicht verfügbar: %1$s"</string>
+    <string name="se64_ui_summary">"Mods: %1$d aktiv / %2$d gesamt · %3$d Dateien · Plugins: %4$d voll + %5$d ESL (%6$d/%7$d) · Hash: %8$s%9$s"</string>
+    <string name="se64_ui_pending">"Bereitstellung ausstehend"</string>
+    <string name="se64_ui_frame">"Bildrate"</string>
+    <string name="se64_ui_language">"Sprache &amp; Stimmen"</string>
+    <string name="se64_ui_text">"Textsprache"</string>
+    <string name="se64_ui_voice">"Sprachausgabe"</string>
+    <string name="se64_ui_match">"Sprachausgabe an Text koppeln"</string>
+    <string name="se64_ui_subs">"Untertitel &amp; Edition"</string>
+    <string name="se64_ui_dialogue">"Dialog-Untertitel"</string>
+    <string name="se64_ui_general">"Allgemeine Untertitel"</string>
+    <string name="se64_ui_ae">"Anniversary Edition"</string>
+    <string name="se64_ui_continue">"Fortsetzen: "</string>
+    <string name="se64_ui_native">" Nativ"</string>
+    <string name="se64_ui_uncapped">"Unbegrenzt"</string>
+    <string name="se64_ui_pad">"Gamepad / Touch"</string>
+    <string name="se64_ui_touch">"Touch"</string>
+    <string name="se64_ui_save">" Spielstand"</string>
+    <string name="se64_ui_saves">" Spielstände"</string>
+    <string name="se64_ui_select">"Wählen"</string>
+    <string name="se64_ui_home">"Start"</string>
+    <string name="se64_ui_tabs">"Reiter"</string>
+    <string name="se64_ui_hint">"←/→ Wischen zum Wechseln · Gamepad automatisch erkannt"</string>
+    <string-array name="se64_categories">
+        <item>Alle Kategorien</item>
+        <item>Patches &amp; Fixes</item>
+        <item>Grafik &amp; Texturen</item>
+        <item>Gameplay</item>
+        <item>Quests &amp; Welt</item>
+        <item>UI &amp; Audio</item>
+        <item>Rüstung &amp; Waffen</item>
+        <item>Animationen</item>
+        <item>Co-op</item>
+        <item>Sonstige</item>
+    </string-array>
+    <string-array name="se64_quality">
+        <item>Niedrig</item>
+        <item>Mittel</item>
+        <item>Hoch</item>
+        <item>Hoch</item>
+        <item>Ultra</item>
+    </string-array>
+    <string name="se64_ui_ae_hint">70 Creation-Club-Inhalte aktivieren</string>
 </resources>

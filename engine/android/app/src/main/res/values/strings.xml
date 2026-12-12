@@ -69,4 +69,83 @@
     <string name="se64_cancelling">Cancellation requested...</string>
     <string name="se64_rescan">Rescan</string>
     <string name="se64_copy">Copy Log (100 Lines)</string>
+
+    <string name="se64_ui_import">"+ Import ▾"</string>
+    <string name="se64_ui_deploy">"Deploy"</string>
+    <string name="se64_ui_deployed">"Deployed ✓"</string>
+    <string name="se64_ui_sort">"Auto-Sort"</string>
+    <string name="se64_ui_tools">"Tools ▾"</string>
+    <string name="se64_ui_profile">"Profile: "</string>
+    <string name="se64_ui_plugins">"Plugins"</string>
+    <string name="se64_ui_conflicts">"Conflicts"</string>
+    <string name="se64_ui_vfs">"Data (VFS)"</string>
+    <string name="se64_ui_warnings">"Warnings"</string>
+    <string name="se64_ui_search">"Search..."</string>
+    <string name="se64_ui_all">"All"</string>
+    <string name="se64_ui_active">"Active"</string>
+    <string name="se64_ui_inactive">"Inactive"</string>
+    <string name="se64_ui_conflict_filter">"⚡ Conflicts"</string>
+    <string name="se64_ui_details">"Details"</string>
+    <string name="se64_ui_files">" files ("</string>
+    <string name="se64_ui_plugin">" Plugin]"</string>
+    <string name="se64_ui_menu">"Import Mods"</string>
+    <string name="se64_ui_file">"+ Archive / File (.zip, .7z, .rar, .esp, .bsa)"</string>
+    <string name="se64_ui_folder">"+ Unpacked Mod Folder"</string>
+    <string name="se64_ui_batch">"+ Modpack Folder (Batch Import)"</string>
+    <string name="se64_ui_wait">"A mod task is running. Please try again when it finishes."</string>
+    <string name="se64_ui_loading">"Loading the mod list. Please try again shortly."</string>
+    <string name="se64_ui_failed">"Import failed: "</string>
+    <string name="se64_ui_copying">"Copying mod folder to staging..."</string>
+    <string name="se64_ui_folder_failed">"Folder import failed: "</string>
+    <string name="se64_ui_pack">"Analyzing modpack folder (header pre-flight)..."</string>
+    <string name="se64_ui_empty">"No .zip/.7z/.rar archives found in folder."</string>
+    <string name="se64_ui_count">"Checking %1$d mod file(s)…"</string>
+    <string name="se64_ui_done">"Imported %1$d mod(s)."</string>
+    <string name="se64_ui_sorted">"Deployed and sorted %1$d mod(s)."</string>
+    <string name="se64_ui_choose">"Choose a mod file or folder…"</string>
+    <string name="se64_ui_cancelled">"Import cancelled."</string>
+    <string name="se64_ui_missing">"The picker returned no file or folder."</string>
+    <string name="se64_ui_picker">"Could not open picker: %1$s"</string>
+    <string name="se64_ui_summary">"Mods: %1$d active / %2$d total · %3$d files · Plugins: %4$d full + %5$d ESL (%6$d/%7$d) · Hash: %8$s%9$s"</string>
+    <string name="se64_ui_pending">"Deploy pending"</string>
+    <string name="se64_ui_frame">"Frame Rate"</string>
+    <string name="se64_ui_language">"Language &amp; Voice"</string>
+    <string name="se64_ui_text">"Text Language"</string>
+    <string name="se64_ui_voice">"Voiceover"</string>
+    <string name="se64_ui_match">"Match voiceover to text"</string>
+    <string name="se64_ui_subs">"Subtitles &amp; Edition"</string>
+    <string name="se64_ui_dialogue">"Dialogue Subtitles"</string>
+    <string name="se64_ui_general">"General Subtitles"</string>
+    <string name="se64_ui_ae">"Anniversary Edition"</string>
+    <string name="se64_ui_continue">"Continue: "</string>
+    <string name="se64_ui_native">" Native"</string>
+    <string name="se64_ui_uncapped">"Uncapped"</string>
+    <string name="se64_ui_pad">"Gamepad / Touch"</string>
+    <string name="se64_ui_touch">"Touch"</string>
+    <string name="se64_ui_save">" Save"</string>
+    <string name="se64_ui_saves">" Saves"</string>
+    <string name="se64_ui_select">"Select"</string>
+    <string name="se64_ui_home">"Home"</string>
+    <string name="se64_ui_tabs">"Tabs"</string>
+    <string name="se64_ui_hint">"←/→ Swipe to switch tabs · Gamepad auto-detected"</string>
+    <string-array name="se64_categories">
+        <item>All Categories</item>
+        <item>Patches &amp; Fixes</item>
+        <item>Graphics &amp; Textures</item>
+        <item>Gameplay</item>
+        <item>Quests &amp; World</item>
+        <item>UI &amp; Audio</item>
+        <item>Armor &amp; Weapons</item>
+        <item>Animations</item>
+        <item>Co-op</item>
+        <item>Other</item>
+    </string-array>
+    <string-array name="se64_quality">
+        <item>Low</item>
+        <item>Medium</item>
+        <item>High</item>
+        <item>High</item>
+        <item>Ultra</item>
+    </string-array>
+    <string name="se64_ui_ae_hint">Enable 70 Creation Club items</string>
 </resources>

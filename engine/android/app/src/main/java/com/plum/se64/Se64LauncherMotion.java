@@ -706,18 +706,16 @@ final class Se64LauncherMotion {
         private void rebuild() {
             removeAllViews();
             if (controllerMode) {
-                addPrompt("A", de ? "W\u00E4hlen" : "Select", Se64SkyrimTheme.TEXT_GOLD);
+                addPrompt("A", getContext().getString(R.string.se64_ui_select), Se64SkyrimTheme.TEXT_GOLD);
                 if (activeTab != 0) {
-                    addPrompt("B", de ? "Start" : "Home", 0xFFBCC4D0);
+                    addPrompt("B", getContext().getString(R.string.se64_ui_home), 0xFFBCC4D0);
                 }
-                addPrompt("L1/R1", de ? "Reiter" : "Tabs", 0xFFBCC4D0);
-                addPrompt("X", de ? "Optionen" : "Options", 0xFFBCC4D0);
-                addPrompt("Y", "Mods", 0xFFBCC4D0);
-                addPrompt("START", de ? "Spielen" : "Play", Se64SkyrimTheme.TEXT_GOLD);
+                addPrompt("L1/R1", getContext().getString(R.string.se64_ui_tabs), 0xFFBCC4D0);
+                addPrompt("X", getContext().getString(R.string.se64_options), 0xFFBCC4D0);
+                addPrompt("Y", getContext().getString(R.string.se64_mods), 0xFFBCC4D0);
+                addPrompt("START", getContext().getString(R.string.se64_play), Se64SkyrimTheme.TEXT_GOLD);
             } else {
-                addHintText(de
-                        ? "\u2190/\u2192 Wischen: Reiter wechseln   \u00B7   Gamepad wird automatisch erkannt"
-                        : "\u2190/\u2192 Swipe to switch tabs   \u00B7   Gamepad auto-detected");
+                addHintText(getContext().getString(R.string.se64_ui_hint));
             }
         }
 
