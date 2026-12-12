@@ -973,6 +973,14 @@ public final class Se64VortexModTabController {
         }
     }
 
+    private void reportImportError(String name, Exception e) {
+        if (e instanceof Se64SevenZipExtractor.MissingZipDirectoryException) {
+            host.onStatus(activity.getString(R.string.se64_zip_incomplete, name), COL_ERR);
+        } else {
+            host.onStatus(activity.getString(R.string.se64_ui_failed) + name + ": " + e.getMessage(), COL_ERR);
+        }
+    }
+
     private void processImportQueue(
             final List<PendingImportItem> queue,
             final int index,
@@ -1014,7 +1022,7 @@ public final class Se64VortexModTabController {
                             queue, index, item, tmpRoot, completedCount, autoApplyFomodDefaults));
                 } catch (Exception e) {
                     mainHandler.post(() -> {
-                        host.onStatus(item.displayName + ": " + e.getMessage(), COL_ERR);
+                        reportImportError(item.displayName, e);
                         processImportQueue(queue, index + 1, tmpRoot, completedCount, autoApplyFomodDefaults);
                     });
                 }
@@ -1063,7 +1071,7 @@ public final class Se64VortexModTabController {
                             .show());
                 } catch (Exception e) {
                     mainHandler.post(() -> {
-                        host.onStatus(item.displayName + ": " + e.getMessage(), COL_ERR);
+                        reportImportError(item.displayName, e);
                         advanceSkip.run();
                     });
                 }
@@ -1081,7 +1089,7 @@ public final class Se64VortexModTabController {
                     });
                 } catch (Exception e) {
                     mainHandler.post(() -> {
-                        host.onStatus(item.displayName + ": " + e.getMessage(), COL_ERR);
+                        reportImportError(item.displayName, e);
                         advanceSkip.run();
                     });
                 }
@@ -1157,7 +1165,7 @@ public final class Se64VortexModTabController {
                 });
             } catch (Exception e) {
                 mainHandler.post(() -> {
-                    host.onStatus(item.displayName + ": " + e.getMessage(), COL_ERR);
+                    reportImportError(item.displayName, e);
                     advanceSkip.run();
                 });
             }
@@ -1201,7 +1209,7 @@ public final class Se64VortexModTabController {
                 });
             } catch (Exception e) {
                 mainHandler.post(() -> {
-                    host.onStatus(item.displayName + ": " + e.getMessage(), COL_ERR);
+                    reportImportError(item.displayName, e);
                     onSkip.run();
                 });
             }

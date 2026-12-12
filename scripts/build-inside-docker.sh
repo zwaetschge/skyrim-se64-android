@@ -23,7 +23,7 @@ JOBS="${SE64_JOBS:-$(nproc)}"
 STAGE="${SE64_STAGE:-all}"
 MODE="${SE64_MODE:-expert}"
 VERSION_NAME="${SE64_VERSION_NAME:-0.2.6-se64}"
-VERSION_CODE="${SE64_VERSION_CODE:-22}"
+VERSION_CODE="${SE64_VERSION_CODE:-23}"
 
 if [ "$MODE" != "expert" ] && [ "$MODE" != "lazy" ]; then
   echo "ERROR: Invalid SE64_MODE='$MODE' (expected 'expert' or 'lazy')" >&2

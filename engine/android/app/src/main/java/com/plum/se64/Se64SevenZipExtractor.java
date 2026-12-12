@@ -35,6 +35,10 @@ import java.util.zip.CRC32;
  * {@code ver=0} LZ50 + standard filters ({@code DELTA}, {@code E8}, {@code E8E9}, {@code ARM}).
  */
 public final class Se64SevenZipExtractor {
+    static final class MissingZipDirectoryException extends IOException {
+        MissingZipDirectoryException() { super("ZIP_EOCD_MISSING"); }
+    }
+
     private static final byte[] MAGIC_7Z = {'7', 'z', (byte) 0xBC, (byte) 0xAF, 0x27, 0x1C};
     private static final byte[] MAGIC_RAR4 = {'R', 'a', 'r', '!', 0x1A, 0x07, 0x00};
     private static final byte[] MAGIC_RAR5 = {'R', 'a', 'r', '!', 0x1A, 0x07, 0x01, 0x00};
@@ -3410,7 +3414,7 @@ public final class Se64SevenZipExtractor {
                 if (i + 22 + cmtLen <= tailLen) { eocdPos = i; break; }
             }
         }
-        if (eocdPos < 0) throw new IOException("Kein g\u00FCltiger ZIP-EOCD-Header");
+        if (eocdPos < 0) throw new MissingZipDirectoryException();
         long cdSize = u32le(tail, eocdPos + 12);
         long cdOff = u32le(tail, eocdPos + 16);
         if (cdSize > 64L * 1024 * 1024 || cdOff + cdSize > sz) {

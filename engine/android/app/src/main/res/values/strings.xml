@@ -148,4 +148,5 @@
         <item>Ultra</item>
     </string-array>
     <string name="se64_ui_ae_hint">Enable 70 Creation Club items</string>
+    <string name="se64_zip_incomplete">Invalid or incomplete ZIP file: %1$s. Check the download and try again.</string>
 </resources>

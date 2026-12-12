@@ -29,7 +29,7 @@ param(
     [switch]$NoBuildImage,
     [switch]$LocalBuildImage,
     [string]$Version = "0.2.6-se64",
-    [int]$VersionCode = 22,
+    [int]$VersionCode = 23,
     [string]$Keystore = "",
     [string]$KeyAlias = "androiddebugkey",
     [string]$KsPass = "pass:android",
