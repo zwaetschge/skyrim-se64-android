@@ -621,11 +621,11 @@ public class Se64LauncherActivity extends Activity {
                 Se64SkyrimTheme.ICON_DATA
         };
         String[] navLabels = {
-                tr("Start", "Play"),
-                tr("Optionen", "Options"),
-                tr("Mehrspieler", "Multiplayer"),
-                "Mods",
-                tr("Spieldaten", "Game Data")
+                getString(R.string.se64_play),
+                getString(R.string.se64_options),
+                getString(R.string.se64_multi),
+                getString(R.string.se64_mods),
+                getString(R.string.se64_data)
         };
         for (int i = 0; i < 5; i++) {
             final int idx = i;
@@ -875,7 +875,7 @@ public class Se64LauncherActivity extends Activity {
         LinearLayout heroActions = new LinearLayout(this);
         heroActions.setOrientation(LinearLayout.VERTICAL);
 
-        heroPlayBtn = Se64SkyrimTheme.makeHeroPlayButton(this, density, tr("SPIELEN", "PLAY"));
+        heroPlayBtn = Se64SkyrimTheme.makeHeroPlayButton(this, density, getString(R.string.se64_hero));
         heroPlayBtn.setOnClickListener(v -> launchGameSolo());
         heroActions.addView(heroPlayBtn, new LinearLayout.LayoutParams(
                 LinearLayout.LayoutParams.MATCH_PARENT, LinearLayout.LayoutParams.WRAP_CONTENT));
@@ -944,13 +944,13 @@ public class Se64LauncherActivity extends Activity {
         LinearLayout statRow = new LinearLayout(this);
         statRow.setOrientation(LinearLayout.HORIZONTAL);
 
-        statGraphics = new Se64SkyrimTheme.StatTile(this, density, tr("Grafik", "Graphics"));
+        statGraphics = new Se64SkyrimTheme.StatTile(this, density, getString(R.string.se64_graphics));
         statGraphics.setOnClickListener(v -> selectTab(1, true));
         statPerformance = new Se64SkyrimTheme.StatTile(this, density, tr("Bildrate", "Frame Rate"));
         statPerformance.setOnClickListener(v -> selectTab(1, true));
-        statMods = new Se64SkyrimTheme.StatTile(this, density, "Mods");
+        statMods = new Se64SkyrimTheme.StatTile(this, density, getString(R.string.se64_mods));
         statMods.setOnClickListener(v -> selectTab(3, true));
-        statSaves = new Se64SkyrimTheme.StatTile(this, density, tr("Spielst\u00E4nde", "Saves"));
+        statSaves = new Se64SkyrimTheme.StatTile(this, density, getString(R.string.se64_saves));
         statSaves.setOnClickListener(v -> selectTab(4, true));
 
         statRow.addView(statGraphics, statLp(0));
@@ -1678,7 +1678,7 @@ public class Se64LauncherActivity extends Activity {
 
         /* Left Card: In-App Game Data Builder */
         LinearLayout left = makeCard();
-        left.addView(makeSectionTitle(tr("Spieldaten-Status & Builder", "Game Data Status & Builder")));
+        left.addView(makeSectionTitle(getString(R.string.se64_builder)));
         left.addView(Se64SkyrimTheme.makeDivider(this, density, false));
 
         runtimeStatusText = new TextView(this);
@@ -1692,11 +1692,11 @@ public class Se64LauncherActivity extends Activity {
         LinearLayout gogRow = new LinearLayout(this);
         gogRow.setOrientation(LinearLayout.HORIZONTAL);
         gogRow.setGravity(Gravity.CENTER_VERTICAL);
-        Button pickGogBtn = Se64SkyrimTheme.makeSecondaryButton(this, density, tr("GOG-Ordner (1.6.1179)", "GOG Folder (1.6.1179)"));
+        Button pickGogBtn = Se64SkyrimTheme.makeSecondaryButton(this, density, getString(R.string.se64_gog));
         pickGogBtn.setOnClickListener(v -> pickTreeFolder(REQUEST_GOG_TREE));
         gogRow.addView(pickGogBtn, btnMarginLeft(0));
         gogFolderLabel = new TextView(this);
-        gogFolderLabel.setText(tr("Nicht ausgew\u00E4hlt", "Not selected"));
+        gogFolderLabel.setText(getString(R.string.se64_none));
         gogFolderLabel.setTextColor(COL_TEXT_MUTED);
         gogFolderLabel.setTextSize(TypedValue.COMPLEX_UNIT_SP, 10.8f);
         gogFolderLabel.setPadding(dp(10), 0, 0, 0);
@@ -1706,11 +1706,11 @@ public class Se64LauncherActivity extends Activity {
         LinearLayout steamRow = new LinearLayout(this);
         steamRow.setOrientation(LinearLayout.HORIZONTAL);
         steamRow.setGravity(Gravity.CENTER_VERTICAL);
-        Button pickSteamBtn = Se64SkyrimTheme.makeSecondaryButton(this, density, tr("Steam AE-Ordner (70 CC)", "Steam AE Folder (70 CC)"));
+        Button pickSteamBtn = Se64SkyrimTheme.makeSecondaryButton(this, density, getString(R.string.se64_steam));
         pickSteamBtn.setOnClickListener(v -> pickTreeFolder(REQUEST_STEAM_TREE));
         steamRow.addView(pickSteamBtn, btnMarginLeft(0));
         steamFolderLabel = new TextView(this);
-        steamFolderLabel.setText(tr("Optional / nicht gew\u00E4hlt", "Optional / not selected"));
+        steamFolderLabel.setText(getString(R.string.se64_optional));
         steamFolderLabel.setTextColor(COL_TEXT_MUTED);
         steamFolderLabel.setTextSize(TypedValue.COMPLEX_UNIT_SP, 10.8f);
         steamFolderLabel.setPadding(dp(10), 0, 0, 0);
@@ -1719,19 +1719,19 @@ public class Se64LauncherActivity extends Activity {
 
         LinearLayout actRow = new LinearLayout(this);
         actRow.setOrientation(LinearLayout.HORIZONTAL);
-        buildStartBtn = Se64SkyrimTheme.makePrimaryButton(this, density, tr("Bauen / Pr\u00FCfen", "Build / Verify"));
+        buildStartBtn = Se64SkyrimTheme.makePrimaryButton(this, density, getString(R.string.se64_build));
         buildStartBtn.setSingleLine(true);
         buildStartBtn.setPadding(dp(18), dp(7), dp(18), dp(7));
         buildStartBtn.setOnClickListener(v -> startInAppBuild());
-        buildCancelBtn = Se64SkyrimTheme.makeSecondaryButton(this, density, tr("Abbrechen", "Cancel"));
+        buildCancelBtn = Se64SkyrimTheme.makeSecondaryButton(this, density, getString(R.string.se64_cancel));
         buildCancelBtn.setSingleLine(true);
         buildCancelBtn.setPadding(dp(10), dp(7), dp(10), dp(7));
         buildCancelBtn.setEnabled(false);
         buildCancelBtn.setOnClickListener(v -> {
             buildCancelFlag.set(true);
-            setStatus(tr("Abbruch angefordert...", "Cancellation requested..."), COL_WARN);
+            setStatus(getString(R.string.se64_cancelling), COL_WARN);
         });
-        Button rescanBtn = Se64SkyrimTheme.makeSecondaryButton(this, density, tr("Pr\u00FCfen", "Rescan"));
+        Button rescanBtn = Se64SkyrimTheme.makeSecondaryButton(this, density, getString(R.string.se64_rescan));
         rescanBtn.setSingleLine(true);
         rescanBtn.setPadding(dp(10), dp(7), dp(10), dp(7));
         rescanBtn.setOnClickListener(v -> {
@@ -1751,7 +1751,7 @@ public class Se64LauncherActivity extends Activity {
         LinearLayout utilRow = new LinearLayout(this);
         utilRow.setOrientation(LinearLayout.HORIZONTAL);
         Button copyLogBtn = Se64SkyrimTheme.makeSecondaryButton(this, density,
-                tr("Log kopieren (100 Z.)", "Copy Log (100 Lines)"));
+                getString(R.string.se64_copy));
         copyLogBtn.setSingleLine(true);
         copyLogBtn.setEllipsize(TextUtils.TruncateAt.END);
         copyLogBtn.setPadding(dp(10), dp(6), dp(10), dp(6));
@@ -2539,7 +2539,7 @@ public class Se64LauncherActivity extends Activity {
                 if (isFinishing() || isDestroyed()) return;
                 if (gogFolderLabel != null) {
                     if (gInfo == null) {
-                        gogFolderLabel.setText(tr("Nicht gew\u00E4hlt", "Not selected"));
+                        gogFolderLabel.setText(getString(R.string.se64_none));
                         gogFolderLabel.setTextColor(COL_TEXT_MUTED);
                     } else {
                         gogFolderLabel.setText(gInfo.summary);
@@ -2548,7 +2548,7 @@ public class Se64LauncherActivity extends Activity {
                 }
                 if (steamFolderLabel != null) {
                     if (sInfo == null) {
-                        steamFolderLabel.setText(tr("Optional / nicht gew\u00E4hlt", "Optional / not selected"));
+                        steamFolderLabel.setText(getString(R.string.se64_optional));
                         steamFolderLabel.setTextColor(COL_TEXT_MUTED);
                     } else {
                         steamFolderLabel.setText(sInfo.summary);

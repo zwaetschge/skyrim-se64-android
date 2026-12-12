@@ -1,0 +1,72 @@
+<?xml version="1.0" encoding="utf-8"?>
+<resources>
+    <string name="app_name">Skyrim SE64</string>
+
+
+    <string name="se64_vk_section">Vulkan 驱动</string>
+    <string name="se64_vk_mode_auto">自动</string>
+    <string name="se64_vk_mode_turnip">Turnip</string>
+    <string name="se64_vk_mode_system">系统</string>
+    <string name="se64_vk_mode_custom">自定义</string>
+    <string name="se64_vk_btn_import">导入驱动 (.zip / .so)</string>
+    <string name="se64_vk_btn_reset">移除并重置</string>
+    <string name="se64_vk_btn_choose">切换…</string>
+    <string name="se64_vk_status_auto">当前：自动（系统 Vulkan，Adreno 6xx 如有内置 Turnip 则自动使用）</string>
+    <string name="se64_vk_status_turnip">当前：内置 Mesa Turnip（出错时自动切换至系统驱动）</string>
+    <string name="se64_vk_status_system">当前：系统 Vulkan（设备默认）</string>
+    <string name="se64_vk_status_custom">当前：自定义 — %1$s (%2$s)</string>
+    <string name="se64_vk_status_custom_none">尚未导入自定义 Vulkan 驱动，请点按导入 (.zip / .so)</string>
+    <string name="se64_vk_importing">正在导入 Vulkan 驱动…</string>
+    <string name="se64_vk_import_ok">已导入并启用 Vulkan 驱动：%1$s (%2$s)</string>
+    <string name="se64_vk_import_err_read">无法读取所选驱动文件：%1$s</string>
+    <string name="se64_vk_import_err_no_so">压缩包内没有有效的 ARM64 Vulkan 驱动 (.so)。</string>
+    <string name="se64_vk_import_err_not_arm64">所选驱动不是 64 位 ARM64 ELF 库。</string>
+    <string name="se64_vk_import_err_zipslip">已拦截驱动压缩包内的不安全路径。</string>
+    <string name="se64_vk_removed">已移除自定义 Vulkan 驱动，已恢复自动模式。</string>
+    <string name="se64_vk_reset_done">Vulkan 驱动已恢复自动模式。</string>
+    <string name="se64_vk_picker_title">选择自定义 Vulkan 驱动</string>
+    <string name="se64_vk_picker_cancel">取消</string>
+    <string name="se64_vk_picker_err">无法打开文件选择器：%1$s</string>
+
+
+    <string name="se64_export_log_btn">导出日志 (GitHub)</string>
+    <string name="se64_export_log_working">正在导出 GitHub 日志包…</string>
+    <string name="se64_export_log_ok">已导出 GitHub 日志包（%1$d KB，%2$d 份转储）。</string>
+    <string name="se64_export_log_err">日志导出失败：%1$s</string>
+    <string name="se64_export_log_empty">尚无驱动日志或转储，请先启动一次 Skyrim。</string>
+
+
+    <string name="se64_fov_section">视野（世界 / 第一人称）</string>
+    <string name="se64_fov_auto">自动</string>
+    <string name="se64_fov_hint_auto">自动 (%1$s)：%2$.1f° / %3$.1f°（保留 se64.custom.ini 中的手动设置）</string>
+    <string name="se64_fov_hint_preset">固定：世界 %1$.0f° / 第一人称 %2$.0f° (se64.custom.ini)</string>
+    <string name="se64_extra_btn_section">掌机背键 (M1 / M2)</string>
+    <string name="se64_extra_btn_m1">M1 (BUTTON_C)</string>
+    <string name="se64_extra_btn_m2">M2 (BUTTON_Z)</string>
+    <string name="se64_extra_btn_hint">将 Retroid 或其他掌机的背键映射到 Skyrim 键盘按键。</string>
+    <string name="se64_stopped">Skyrim 意外停止运行</string>
+    <string name="se64_start_failed">无法启动 Skyrim</string>
+    <string name="se64_profile_failed">无法打开存档配置。请检查存储权限和剩余空间。</string>
+    <string name="se64_prepare_failed">无法准备存档。%1$s</string>
+    <string name="se64_init_failed">无法初始化 Skyrim。%1$s</string>
+    <string name="se64_error_details">%1$s\n日志文件：run/logs/driver.log</string>
+    <string name="se64_close">关闭</string>
+    <string name="se64_play">开始</string>
+    <string name="se64_options">选项</string>
+    <string name="se64_multi">多人游戏</string>
+    <string name="se64_mods">模组</string>
+    <string name="se64_data">游戏数据</string>
+    <string name="se64_hero">开始游戏</string>
+    <string name="se64_graphics">画面</string>
+    <string name="se64_saves">存档</string>
+    <string name="se64_builder">游戏数据状态与构建</string>
+    <string name="se64_gog">GOG 文件夹 (1.6.1179)</string>
+    <string name="se64_none">未选择</string>
+    <string name="se64_steam">Steam AE 文件夹 (70 CC)</string>
+    <string name="se64_optional">可选，未选择</string>
+    <string name="se64_build">构建 / 验证</string>
+    <string name="se64_cancel">取消</string>
+    <string name="se64_cancelling">正在取消…</string>
+    <string name="se64_rescan">重新扫描</string>
+    <string name="se64_copy">复制日志（100 行）</string>
+</resources>

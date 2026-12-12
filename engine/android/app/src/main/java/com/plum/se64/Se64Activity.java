@@ -249,7 +249,7 @@ public class Se64Activity extends SDLActivity {
                     + " canonical=" + profileDir);
         } catch (Exception e) {
             Log.e(TAG, "persistent profile preparation failed", e);
-            showStartupError("Cannot prepare player saves. " + e.getMessage());
+            showStartupError(getString(R.string.se64_prepare_failed, e.getMessage()));
             return;
         }
         savesDir = new File(profileDir, "Documents/My Games/Skyrim Special Edition GOG/Saves");
@@ -293,7 +293,7 @@ public class Se64Activity extends SDLActivity {
             publishDisplayRotation();
         } catch (UnsatisfiedLinkError e) {
             Log.e(TAG, "nativeSetPaths failed (libmain not loaded?): " + e);
-            showStartupError("Cannot initialize the native game. " + e.getMessage());
+            showStartupError(getString(R.string.se64_init_failed, e.getMessage()));
             return;
         }
         if (dataReady || obbDataPresent) {
@@ -394,10 +394,11 @@ public class Se64Activity extends SDLActivity {
             ((Se64Activity) context).stopCoopSidecar();
         }
         if (context instanceof Se64Activity && (kind != 1 || code != 0)) {
-            String message = kind == 1 && code == 7 && lastFrame == 0
-                    ? "Cannot open the player save profile. Check app storage access and free space."
-                    : "The native game stopped: " + description;
-            ((Se64Activity) context).showStartupError(message);
+            Se64Activity activity = (Se64Activity) context;
+            String message = kind == Se64DriverExit.KIND_NORMAL && code == 7 && lastFrame == 0
+                    ? activity.getString(R.string.se64_profile_failed)
+                    : description;
+            activity.showGameError(R.string.se64_stopped, message);
         }
         try {
             Se64DriverService.stop(SDLActivity.getContext());
@@ -420,13 +421,16 @@ public class Se64Activity extends SDLActivity {
     }
 
     private void showStartupError(String message) {
+        showGameError(R.string.se64_start_failed, message);
+    }
+
+    private void showGameError(int title, String message) {
         startupFailed = true;
         runOnUiThread(() -> {
             if (isFinishing() || isDestroyed()) return;
-            new AlertDialog.Builder(this).setTitle("Skyrim could not start")
-                    .setMessage(message + "\nYour existing saves have been kept."
-                            + "\nDetails: run/logs/driver.log")
-                    .setCancelable(false).setPositiveButton("Close", (dialog, which) -> finish())
+            new AlertDialog.Builder(this).setTitle(title)
+                    .setMessage(getString(R.string.se64_error_details, message))
+                    .setCancelable(false).setPositiveButton(R.string.se64_close, (dialog, which) -> finish())
                     .show();
         });
     }
